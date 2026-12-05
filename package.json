@@ -1,15 +1,18 @@
 {
   "name": "pppi-admin-panel",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "start": "vite preview --host 0.0.0.0 --port ${PORT:-5174}"
+    "dev": "next dev -p 5174",
+    "build": "next build",
+    "start": "node scripts/start.mjs",
+    "lint": "next lint"
   },
   "dependencies": {
-    "vite": "^8.1.1"
+    "chart.js": "^4.5.0",
+    "next": "^15.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }

@@ -2,6 +2,7 @@
    PPPI Admin Portal - Main Application Logic
    ========================================================================== */
 
+import Chart from 'chart.js/auto';
 import {
   apiGetUsers,
   apiUpdateUser,
@@ -248,10 +249,15 @@ async function initApp() {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initApp);
-} else {
+// Client-only Next.js bootstrapper
+export function initAdminPortal() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (document.body.dataset.pppiAdminInit === 'true') return;
+  document.body.dataset.pppiAdminInit = 'true';
+  window.Chart = Chart;
+
   initApp();
+  setupMarketplaceEventListeners();
 }
 
 function showDashboardView() {
@@ -8379,13 +8385,6 @@ function setupMarketplaceEventListeners() {
   }
 }
 
-// Call listener setup once DOM ready
-if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupMarketplaceEventListeners);
-  } else {
-    setupMarketplaceEventListeners();
-  }
-}
+
 
 
