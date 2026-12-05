@@ -302,6 +302,7 @@ function setupAdminAuth() {
 
     try {
       await apiLoginAdmin(phone, password, rememberMe);
+      applyRoleAccessControl(true);
       showDashboardView();
       showScreenLoader('Welcome back Admin! Loading Portal Data...');
       await loadAllData();
@@ -334,6 +335,7 @@ function setupAdminAuth() {
     logoutBtn.addEventListener('click', (e) => {
       e.preventDefault();
       apiLogoutAdmin();
+      applyRoleAccessControl(false);
       showLoginView();
     });
   }
@@ -3876,17 +3878,20 @@ function promptMaintenanceConfirmation() {
 /* ==========================================================================
    ROLE ACCESS CONTROL (ADMIN vs EMPLOYER vs SELLER)
    ========================================================================== */
-function applyRoleAccessControl() {
+function applyRoleAccessControl(activateDefaultView = false) {
   let user = null;
   try {
-    user = JSON.parse(localStorage.getItem('pppi_admin_user') || '{}');
+    const rawUser = localStorage.getItem('pppi_admin_user') || sessionStorage.getItem('pppi_admin_user') || '{}';
+    user = JSON.parse(rawUser);
   } catch (e) {}
 
-  const isSeller = user && (user.role === 'SELLER' || user.is_seller === true);
-  const isEmployer = user && user.role === 'EMPLOYER';
+  const roleUpper = String(user?.role || '').toUpperCase();
+  const isAdmin = roleUpper === 'ADMIN' || roleUpper === 'SUPER_ADMIN' || roleUpper === 'SUPERADMIN';
+  const isSeller = !isAdmin && Boolean(user && (roleUpper === 'SELLER' || user.is_seller === true));
+  const isEmployer = !isAdmin && !isSeller && Boolean(user && roleUpper === 'EMPLOYER');
   const roleBadge = document.getElementById('employer-mode-badge');
-  const userProfileRole = document.querySelector('.user-profile-role');
-  const userProfileName = document.querySelector('.user-profile-name');
+  const userProfileRole = document.querySelector('.profile-role, .user-profile-role');
+  const userProfileName = document.querySelector('.profile-name, .user-profile-name');
 
   if (isSeller) {
     // Hide ALL general admin-only and non-seller navigation links & headers
@@ -3898,6 +3903,12 @@ function applyRoleAccessControl() {
     nonSellerViews.forEach(v => {
       const el = document.querySelector(`[data-view="${v}"]`);
       if (el) el.style.setProperty('display', 'none', 'important');
+    });
+    // Hide empty non-seller section headers cleanly
+    document.querySelectorAll('.sidebar-menu .menu-label').forEach(label => {
+      if (label.id !== 'menu-label-marketplace') {
+        label.style.setProperty('display', 'none', 'important');
+      }
     });
 
     // Make sure Seller Marketplace navigation is fully visible
@@ -3927,6 +3938,10 @@ function applyRoleAccessControl() {
     }, 50);
 
   } else if (isEmployer) {
+    // Restore shared items first in case user switched from Seller
+    document.querySelectorAll('.sidebar-menu .menu-label, .sidebar-menu .nav-item').forEach(el => {
+      el.style.removeProperty('display');
+    });
     // Hide admin-only navigation links & section headers
     document.querySelectorAll('[data-role="admin"]').forEach(el => {
       el.style.setProperty('display', 'none', 'important');
@@ -3945,6 +3960,9 @@ function applyRoleAccessControl() {
     if (userProfileRole) {
       userProfileRole.textContent = 'Company Recruiter';
     }
+    if (userProfileName && (user.name || user.company_name)) {
+      userProfileName.textContent = user.name || user.company_name;
+    }
 
     // Automatically activate Employment view for employer
     setTimeout(() => {
@@ -3953,16 +3971,10 @@ function applyRoleAccessControl() {
     }, 50);
 
   } else {
-    // Show all modules for full ADMIN
-    document.querySelectorAll('[data-role="admin"]').forEach(el => {
+    // Show ALL modules and section labels for full ADMIN (even if is_seller flag is true on admin record)
+    document.querySelectorAll('.sidebar-menu .menu-label, .sidebar-menu .nav-item, [data-role="admin"]').forEach(el => {
       el.style.removeProperty('display');
     });
-    const nonSellerViews = ['employment', 'complaints', 'activity', 'notifications', 'settings'];
-    nonSellerViews.forEach(v => {
-      const el = document.querySelector(`[data-view="${v}"]`);
-      if (el) el.style.removeProperty('display');
-    });
-    // Show seller marketplace for admin as well
     const mktLabel = document.getElementById('menu-label-marketplace');
     if (mktLabel) mktLabel.style.display = 'block';
     ['seller-dashboard', 'seller-products', 'seller-orders', 'seller-payouts'].forEach(v => {
@@ -3977,6 +3989,14 @@ function applyRoleAccessControl() {
     }
     if (userProfileRole) {
       userProfileRole.textContent = 'System Administrator';
+    }
+    if (userProfileName) {
+      userProfileName.textContent = user?.name || 'Super Admin';
+    }
+
+    if (activateDefaultView) {
+      const dashNav = document.querySelector('[data-view="dashboard"]');
+      if (dashNav) dashNav.click();
     }
   }
 }
@@ -7780,7 +7800,8 @@ let activeSellerOrderFilter = 'ALL';
 
 function getCurrentSellerUser() {
   try {
-    return JSON.parse(localStorage.getItem('pppi_admin_user') || '{}');
+    const rawUser = localStorage.getItem('pppi_admin_user') || sessionStorage.getItem('pppi_admin_user') || '{}';
+    return JSON.parse(rawUser);
   } catch (e) {
     return {};
   }
