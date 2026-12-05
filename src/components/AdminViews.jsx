@@ -1498,7 +1498,7 @@ export default function AdminViews() {
             <div className="stat-card" style={{ borderLeft: "4px solid #2563eb" }}>
               <div className="stat-icon" style={{ background: "rgba(37,99,235,0.1)", color: "#2563eb" }}><i className="fa-solid fa-landmark"></i></div>
               <div className="stat-info">
-                <h3 id="kpi-elections-total-seats">224</h3>
+                <h3 id="kpi-elections-total-seats">--</h3>
                 <p>Total Constituencies</p>
               </div>
             </div>
@@ -1512,7 +1512,7 @@ export default function AdminViews() {
             <div className="stat-card" style={{ borderLeft: "4px solid #f59e0b" }}>
               <div className="stat-icon" style={{ background: "rgba(245,158,11,0.1)", color: "#f59e0b" }}><i className="fa-solid fa-chair"></i></div>
               <div className="stat-info">
-                <h3 id="kpi-elections-vacant-seats">224</h3>
+                <h3 id="kpi-elections-vacant-seats">--</h3>
                 <p>Vacant Constituencies</p>
               </div>
             </div>
@@ -1530,19 +1530,19 @@ export default function AdminViews() {
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "16px" }}>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-                  <span className="badge" style={{ background: "#2563eb", color: "white", fontSize: "11px", padding: "4px 10px" }} id="admin-election-code-badge">KA-2028-LA</span>
+                  <span className="badge" style={{ background: "#2563eb", color: "white", fontSize: "11px", padding: "4px 10px" }} id="admin-election-code-badge">--</span>
                   <span className="badge" style={{ background: "#059669", color: "white", fontSize: "11px", padding: "4px 10px" }} id="admin-election-status-badge">UPCOMING</span>
-                  <span className="badge" style={{ background: "#7c3aed", color: "white", fontSize: "11px", padding: "4px 10px" }} id="admin-election-type-badge">CM ELECTION</span>
+                  <span className="badge" style={{ background: "#7c3aed", color: "white", fontSize: "11px", padding: "4px 10px" }} id="admin-election-type-badge">ELECTION</span>
                 </div>
                 <h2 id="admin-election-title-display" style={{ fontSize: "20px", fontWeight: "800", margin: "0 0 6px 0", color: "#ffffff" }}>
-                  2028 Karnataka Legislative Assembly Election (CM Election)
+                  Loading Election Campaign...
                 </h2>
                 <p id="admin-election-desc-display" style={{ fontSize: "13px", color: "#94a3b8", margin: "0", maxWidth: "850px", lineHeight: "1.5" }}>
-                  General Assembly Election to the 16th Karnataka Legislative Assembly.
+                  Loading election campaign overview and constituencies directory...
                 </p>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                <span style={{ fontSize: "13px", color: "#94a3b8" }}><i className="fa-solid fa-bullseye" style={{ color: "#f59e0b" }}></i> Majority Target: <strong id="admin-election-target-seats" style={{ color: "#ffffff" }}>113 Seats</strong></span>
+                <span style={{ fontSize: "13px", color: "#94a3b8" }}><i className="fa-solid fa-bullseye" style={{ color: "#f59e0b" }}></i> Majority Target: <strong id="admin-election-target-seats" style={{ color: "#ffffff" }}>--</strong></span>
                 <button type="button" className="btn btn-sm btn-outline" id="btn-edit-selected-election" style={{ fontWeight: "700", color: "#38bdf8", borderColor: "rgba(56,189,248,0.4)", padding: "6px 14px", background: "rgba(56,189,248,0.1)" }}>
                   <i className="fa-solid fa-pen-to-square"></i> Edit Campaign
                 </button>
@@ -1601,13 +1601,13 @@ export default function AdminViews() {
             </div>
           </div>
 
-          {/* Karnataka 224 Assembly Constituencies Table */}
+          {/* Constituencies Directory Table */}
           <div className="card">
             <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 20px", borderBottom: "1px solid var(--border-color)", flexWrap: "wrap", gap: "10px" }}>
               <h3 style={{ fontSize: "16px", fontWeight: "700", margin: "0", display: "flex", alignItems: "center", gap: "8px" }}>
                 <i className="fa-solid fa-list-ol" style={{ color: "#2563eb" }}></i>
-                Assembly Constituencies Directory
-                <span className="badge" id="admin-constituencies-count-badge" style={{ background: "#e0e7ff", color: "#3730a3", marginLeft: "6px" }}>224</span>
+                <span id="admin-constituencies-title">Constituencies Directory</span>
+                <span className="badge" id="admin-constituencies-count-badge" style={{ background: "#e0e7ff", color: "#3730a3", marginLeft: "6px" }}>0</span>
               </h3>
               <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                 <i className="fa-solid fa-circle-info" style={{ color: "#2563eb" }}></i> Strictly restricted to users with active paid membership plan. Free voter accounts cannot contest.
@@ -1617,7 +1617,7 @@ export default function AdminViews() {
               <table className="data-table" id="table-election-constituencies">
                 <thead>
                   <tr>
-                    <th style={{ width: "70px" }}>AC #</th>
+                    <th style={{ width: "70px" }} id="th-constituency-no">Seat #</th>
                     <th>Constituency Name &amp; Category</th>
                     <th>District</th>
                     <th>Total Electors</th>

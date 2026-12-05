@@ -713,8 +713,8 @@ export default function AdminModals() {
         {/* Constituency Header Banner */}
         <div id="nominate-constituency-banner" style={{ background: "#f1f5f9", borderLeft: "4px solid #2563eb", padding: "14px 18px", borderRadius: "8px", marginBottom: "20px" }}>
           <div style={{ fontSize: "11px", fontWeight: "700", color: "#2563eb", textTransform: "uppercase", letterSpacing: "0.5px" }} id="nominate-banner-sub">Constituency Selection</div>
-          <div style={{ fontSize: "17px", fontWeight: "800", color: "#1e293b" }} id="nominate-banner-title">AC #141 - Srinivaspur (GEN)</div>
-          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }} id="nominate-banner-district">Kolar District · 2,12,000 Registered Electors</div>
+          <div style={{ fontSize: "17px", fontWeight: "800", color: "#1e293b" }} id="nominate-banner-title">Constituency Details</div>
+          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }} id="nominate-banner-district">District &bull; Registered Electors</div>
         </div>
 
         <form id="form-nominate-candidate">
@@ -850,11 +850,20 @@ export default function AdminModals() {
               <div className="form-group" style={{ flex: "1" }}>
                 <label className="form-label" style={{ fontWeight: "700" }}>Local Body State *</label>
                 <select id="election-local-body-state" className="form-select">
-                  <option value="Tamil Nadu">Tamil Nadu</option>
+                  <option value="Uttar Pradesh">Uttar Pradesh</option>
                   <option value="Karnataka">Karnataka</option>
+                  <option value="Tamil Nadu">Tamil Nadu</option>
                   <option value="Maharashtra">Maharashtra</option>
                   <option value="Andhra Pradesh">Andhra Pradesh</option>
                   <option value="Kerala">Kerala</option>
+                  <option value="Telangana">Telangana</option>
+                  <option value="West Bengal">West Bengal</option>
+                  <option value="Delhi">Delhi</option>
+                  <option value="Bihar">Bihar</option>
+                  <option value="Gujarat">Gujarat</option>
+                  <option value="Rajasthan">Rajasthan</option>
+                  <option value="Punjab">Punjab</option>
+                  <option value="Odisha">Odisha</option>
                 </select>
               </div>
               <div className="form-group" style={{ flex: "1.5" }}>

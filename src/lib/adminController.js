@@ -135,8 +135,10 @@ let appData = {
   elections: [],
   constituencies: [],
   eligibleCandidates: [],
-  selectedElectionId: 1,
+  selectedElectionId: null,
+  electionStateFilter: 'ALL',
   electionDistrictFilter: 'ALL',
+  electionCategoryFilter: 'ALL',
   electionStatusFilter: 'ALL',
   electionSearchQuery: '',
   settings: {
@@ -402,12 +404,19 @@ async function loadAllData() {
     appData.legalCases = results[18].status === 'fulfilled' ? results[18].value || [] : [];
     appData.marriageApplications = results[19].status === 'fulfilled' ? results[19].value || [] : [];
     appData.emergencyAlerts = results[20].status === 'fulfilled' ? results[20].value || [] : [];
-    appData.elections = results[21].status === 'fulfilled' ? results[21].value || [] : [];
+    const rawElections = results[21].status === 'fulfilled' ? results[21].value || [] : [];
+    appData.elections = sortElectionsByYear(rawElections);
     appData.eligibleCandidates = results[22].status === 'fulfilled' ? results[22].value || [] : [];
     appData.settings = results[23].status === 'fulfilled' ? results[23].value || { maintenance_mode: false } : { maintenance_mode: false };
 
+    // Default to the earliest upcoming election (e.g., 2027 UP first) unless user selected another valid one
+    const hasSelected = appData.elections.some(e => Number(e.id) === Number(appData.selectedElectionId));
+    if (!appData.selectedElectionId || !hasSelected) {
+      appData.selectedElectionId = appData.elections[0]?.id || 3;
+    }
+
     try {
-      const cRes = await apiGetConstituencies({ election_id: appData.selectedElectionId || 1 });
+      const cRes = await apiGetConstituencies({ election_id: appData.selectedElectionId });
       if (cRes && cRes.data) {
         appData.constituencies = cRes.data;
       }
@@ -6563,12 +6572,19 @@ function setupEmergencyAdminListeners() {
    PPPI Elections & All-India Campaigns Directory Admin Controller
    ========================================================================== */
 
+function sortElectionsByYear(list = []) {
+  return [...list].sort(
+    (a, b) => (Number(a?.year) || 9999) - (Number(b?.year) || 9999) || (Number(a?.id || 0) - Number(b?.id || 0))
+  );
+}
+
 const STATE_INTEL = {
   'Tamil Nadu': {
     code: 'TN',
     total_seats: 234,
     target: 118,
     districtsCount: 38,
+    default_year: 2026,
     theme: 'Dravidian Grassroots Renaissance, Free Quality Education & Agrarian Revival',
     desc: 'General Election to the Tamil Nadu Legislative Assembly across all 38 districts (234 Assembly Constituencies).'
   },
@@ -6577,6 +6593,7 @@ const STATE_INTEL = {
     total_seats: 224,
     target: 113,
     districtsCount: 31,
+    default_year: 2028,
     theme: 'Kannada Swabhimana, Farmer Empowerment & Rural Infrastructure',
     desc: 'General Assembly Election to the 16th Karnataka Legislative Assembly across all 31 districts (224 Assembly Constituencies).'
   },
@@ -6585,6 +6602,7 @@ const STATE_INTEL = {
     total_seats: 288,
     target: 145,
     districtsCount: 36,
+    default_year: 2029,
     theme: 'Maharashtra Vikas, Agro-Industrial Modernization & Youth Jobs',
     desc: 'General Assembly Election to the Maharashtra Legislative Assembly across all 36 districts (288 Assembly Constituencies).'
   },
@@ -6593,6 +6611,7 @@ const STATE_INTEL = {
     total_seats: 175,
     target: 88,
     districtsCount: 26,
+    default_year: 2029,
     theme: 'Navaratnalu Public Welfare, Amaravati Vision & Agro Revival',
     desc: 'General Assembly Election to the Andhra Pradesh Legislative Assembly (175 Assembly Constituencies).'
   },
@@ -6601,6 +6620,7 @@ const STATE_INTEL = {
     total_seats: 140,
     target: 71,
     districtsCount: 14,
+    default_year: 2026,
     theme: 'Secular Social Democracy, Healthcare Excellence & Modern Knowledge Economy',
     desc: 'General Assembly Election to the Kerala Legislative Assembly across all 14 districts (140 Assembly Constituencies).'
   },
@@ -6609,6 +6629,7 @@ const STATE_INTEL = {
     total_seats: 119,
     target: 60,
     districtsCount: 33,
+    default_year: 2028,
     theme: 'Bangaru Telangana, Irrigation Expansion & Youth Employment Guarantee',
     desc: 'General Assembly Election to the Telangana Legislative Assembly (119 Assembly Constituencies).'
   },
@@ -6617,6 +6638,7 @@ const STATE_INTEL = {
     total_seats: 403,
     target: 202,
     districtsCount: 75,
+    default_year: 2027,
     theme: 'Kisan Kalyan, Rule of Law & Grassroots Industrial Transformation',
     desc: 'General Assembly Election to the Uttar Pradesh Legislative Assembly across 75 districts (403 Assembly Constituencies).'
   },
@@ -6625,6 +6647,7 @@ const STATE_INTEL = {
     total_seats: 294,
     target: 148,
     districtsCount: 23,
+    default_year: 2026,
     theme: 'Democratic Renewal, Cultural Pride & Rural Employment Guarantee',
     desc: 'General Assembly Election to the West Bengal Legislative Assembly (294 Assembly Constituencies).'
   },
@@ -6633,6 +6656,7 @@ const STATE_INTEL = {
     total_seats: 70,
     target: 36,
     districtsCount: 11,
+    default_year: 2025,
     theme: 'Citizen Welfare, Clean Air, World-Class Public Schools & Hospitals',
     desc: 'General Election to the Legislative Assembly of NCT of Delhi (70 Assembly Constituencies).'
   },
@@ -6641,6 +6665,7 @@ const STATE_INTEL = {
     total_seats: 243,
     target: 122,
     districtsCount: 38,
+    default_year: 2025,
     theme: 'Social Justice, Agro-Processing Industrialization & 10 Lakh Youth Jobs',
     desc: 'General Assembly Election to the Bihar Legislative Assembly (243 Assembly Constituencies).'
   },
@@ -6649,6 +6674,7 @@ const STATE_INTEL = {
     total_seats: 182,
     target: 92,
     districtsCount: 33,
+    default_year: 2027,
     theme: 'Grassroots Prosperity, Transparent Public Services & Farmer Relief',
     desc: 'General Assembly Election to the Gujarat Legislative Assembly (182 Assembly Constituencies).'
   },
@@ -6656,7 +6682,8 @@ const STATE_INTEL = {
     code: 'RJ',
     total_seats: 200,
     target: 101,
-    districtsCount: 50,
+    districtsCount: 33,
+    default_year: 2028,
     theme: 'Marwar & Mewar Agrarian Revival, Right to Health & Youth Employment',
     desc: 'General Assembly Election to the Rajasthan Legislative Assembly (200 Assembly Constituencies).'
   },
@@ -6665,6 +6692,7 @@ const STATE_INTEL = {
     total_seats: 117,
     target: 59,
     districtsCount: 23,
+    default_year: 2027,
     theme: 'Inquilab, Farm Debt Relief & Youth Empowerment Against Addiction',
     desc: 'General Assembly Election to the Punjab Legislative Assembly (117 Assembly Constituencies).'
   },
@@ -6673,6 +6701,7 @@ const STATE_INTEL = {
     total_seats: 147,
     target: 74,
     districtsCount: 30,
+    default_year: 2029,
     theme: 'Utkala Pride, Disaster Resilience & Coastal Industrial Corridors',
     desc: 'General Assembly Election to the Odisha Legislative Assembly (147 Assembly Constituencies).'
   }
@@ -6681,12 +6710,24 @@ const STATE_INTEL = {
 /**
  * Dynamically updates fields in Create Election modal based on chosen level, state, and year
  */
-function updateCreateElectionModalFields() {
+function updateCreateElectionModalFields(syncDefaultYear = false) {
   const typeInput = document.getElementById('election-input-type');
   const level = typeInput ? typeInput.value : 'ASSEMBLY';
   const stateSelect = document.getElementById('election-select-state');
   const stateVal = stateSelect ? stateSelect.value : 'Uttar Pradesh';
   const yearInput = document.getElementById('election-input-year');
+
+  if (syncDefaultYear && yearInput) {
+    if (level === 'PARLIAMENTARY') {
+      yearInput.value = 2029;
+    } else if (level === 'LOCAL_BODY') {
+      const localState = document.getElementById('election-local-body-state')?.value || 'Uttar Pradesh';
+      yearInput.value = STATE_INTEL[localState]?.default_year || 2027;
+    } else {
+      yearInput.value = STATE_INTEL[stateVal]?.default_year || 2027;
+    }
+  }
+
   const year = parseInt(yearInput ? yearInput.value : 2027, 10) || 2027;
 
   const titleInput = document.getElementById('election-input-title');
@@ -6780,7 +6821,19 @@ function renderElectionsView() {
   const tbody = document.getElementById('tbody-election-constituencies');
   if (!tbody) return;
 
-  const elections = appData.elections && appData.elections.length > 0 ? appData.elections : [
+  const rawList = appData.elections && appData.elections.length > 0 ? appData.elections : [
+    {
+      id: 3,
+      title: '2027 Uttar Pradesh Legislative Assembly Election (UP CM Election)',
+      code: 'UP-2027-LA',
+      election_type: 'ASSEMBLY',
+      state: 'Uttar Pradesh',
+      year: 2027,
+      status: 'UPCOMING',
+      total_seats: 403,
+      target_seats: 202,
+      description: 'General Assembly Election to the 19th Uttar Pradesh Legislative Assembly across all 75 districts (403 Assembly Constituencies).'
+    },
     {
       id: 1,
       title: '2028 Karnataka Legislative Assembly Election (CM Election)',
@@ -6795,29 +6848,19 @@ function renderElectionsView() {
     },
     {
       id: 2,
-      title: '2029 Indian Parliamentary General Election (PM Lok Sabha)',
+      title: '2029 Indian General Election (PM Election / 19th Lok Sabha)',
       code: 'IN-2029-LS',
       election_type: 'PARLIAMENTARY',
-      state: 'All India',
+      state: 'All India (543 Parliamentary Constituencies)',
       year: 2029,
       status: 'UPCOMING',
       total_seats: 543,
       target_seats: 272,
       description: 'National Parliamentary General Election across all 543 Lok Sabha Constituencies across 28 States and 8 Union Territories.'
-    },
-    {
-      id: 3,
-      title: '2027 Uttar Pradesh Legislative Assembly Election (UP CM Election)',
-      code: 'UP-2027-LA',
-      election_type: 'ASSEMBLY',
-      state: 'Uttar Pradesh',
-      year: 2027,
-      status: 'UPCOMING',
-      total_seats: 403,
-      target_seats: 202,
-      description: 'General Assembly Election to the 19th Uttar Pradesh Legislative Assembly across all 75 districts (403 Assembly Constituencies).'
     }
   ];
+
+  const elections = sortElectionsByYear(rawList);
 
   // 1. Determine Selected Election
   let selectedElectionId = Number(appData.selectedElectionId);
@@ -6840,28 +6883,28 @@ function renderElectionsView() {
       const isPM = el.election_type === 'PARLIAMENTARY' || (el.code && el.code.includes('-LS'));
       const isLocal = el.election_type === 'LOCAL_BODY' || (el.code && (el.code.includes('CORP') || el.code.includes('MUN')));
 
-      let tagLabel = 'CM ELECTION';
+      let tagLabel = `${(el.state || 'STATE').toUpperCase()} CM ELECTION`;
       let tagClass = 'tag-cm';
       let icon = '🏛️';
       let scopeLabel = `${el.state || 'State'} Assembly (${el.total_seats || 224} ACs)`;
 
       if (isPM) {
-        tagLabel = 'PM ELECTION';
+        tagLabel = 'INDIAN PM ELECTION';
         tagClass = 'tag-pm';
         icon = '🇮🇳';
         scopeLabel = 'Lok Sabha · All India (543 MPs)';
       } else if (isLocal) {
-        tagLabel = 'LOCAL BODY';
+        tagLabel = `${(el.state || 'LOCAL').toUpperCase()} LOCAL BODY`;
         tagClass = 'tag-local';
         icon = '🏢';
         scopeLabel = `${el.state || ''} Municipal Corporation`;
       }
 
       // Calculate seats & candidates for this card
-      const cList = (appData.selectedElectionId === el.id && appData.constituencies) ? appData.constituencies : [];
-      const declared = el.id === selectedElectionId
+      const cList = (Number(appData.selectedElectionId) === Number(el.id) && appData.constituencies) ? appData.constituencies : [];
+      const declared = Number(el.id) === Number(selectedElectionId)
         ? cList.filter(c => c.candidate_name).length
-        : (el.declared_candidates_count || 0);
+        : (el.declared_candidates_count ?? el.declared_candidates ?? 0);
       const totalSeats = el.total_seats || 224;
       const targetSeats = el.target_seats || Math.floor(totalSeats / 2) + 1;
       const pct = Math.round((declared / totalSeats) * 100) || 0;
@@ -6981,15 +7024,28 @@ function renderElectionsView() {
   const typeBadge = document.getElementById('admin-election-type-badge');
   if (typeBadge) {
     if (isSelectedPM) {
-      typeBadge.textContent = 'PM ELECTION (LOK SABHA)';
+      typeBadge.textContent = 'INDIAN PM ELECTION (LOK SABHA)';
       typeBadge.style.background = '#0284c7';
     } else if (selectedElection.election_type === 'LOCAL_BODY') {
-      typeBadge.textContent = 'LOCAL BODY ELECTION';
+      typeBadge.textContent = `${(selectedElection.state || 'LOCAL').toUpperCase()} LOCAL BODY`;
       typeBadge.style.background = '#059669';
     } else {
-      typeBadge.textContent = 'CM ELECTION (ASSEMBLY)';
+      typeBadge.textContent = `${(selectedElection.state || 'STATE').toUpperCase()} CM ELECTION`;
       typeBadge.style.background = '#7c3aed';
     }
+  }
+
+  const dirTitle = document.getElementById('admin-constituencies-title');
+  const thNo = document.getElementById('th-constituency-no');
+  if (isSelectedPM) {
+    if (dirTitle) dirTitle.textContent = 'Lok Sabha Parliamentary Constituencies Directory';
+    if (thNo) thNo.textContent = 'PC #';
+  } else if (selectedElection.election_type === 'LOCAL_BODY') {
+    if (dirTitle) dirTitle.textContent = `${selectedElection.state || ''} Municipal Wards Directory`.trim();
+    if (thNo) thNo.textContent = 'Ward #';
+  } else {
+    if (dirTitle) dirTitle.textContent = `${selectedElection.state || ''} Assembly Constituencies Directory`.trim();
+    if (thNo) thNo.textContent = 'AC #';
   }
 
   const titleDisplay = document.getElementById('admin-election-title-display');
@@ -7300,9 +7356,9 @@ function openAssignCandidateModal(cId) {
               data-phone="${u.phone || ''}" 
               data-email="${u.email || ''}" 
               data-photo="${u.profile_image || '/images/founder.jpg'}" 
-              data-plan="${u.active_plan_name || 'Paid Member'}"
+              data-plan="${u.active_plan_name || u.plan_name || 'Paid Member'}"
               ${constituency.candidate_id === u.id ? 'selected' : ''}>
-        ${u.name} (${u.phone || u.email || 'Member'} - ${u.active_plan_name || 'Active'})
+        ${u.name} (${u.phone || u.email || 'Member'} - ${u.active_plan_name || u.plan_name || 'Active'})
       </option>
     `).join('');
 
@@ -7461,8 +7517,8 @@ function setupElectionAdminListeners() {
       btnRefresh.disabled = true;
       btnRefresh.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Refreshing...';
       try {
-        appData.elections = await apiGetElections();
-        const cRes = await apiGetConstituencies({ election_id: appData.selectedElectionId || 1 });
+        appData.elections = sortElectionsByYear(await apiGetElections());
+        const cRes = await apiGetConstituencies({ election_id: appData.selectedElectionId || appData.elections[0]?.id });
         if (cRes && cRes.data) {
           appData.constituencies = cRes.data;
         }
@@ -7482,7 +7538,7 @@ function setupElectionAdminListeners() {
   const btnOpenCreate = document.getElementById('btn-open-create-election');
   if (btnOpenCreate) {
     btnOpenCreate.onclick = () => {
-      updateCreateElectionModalFields();
+      updateCreateElectionModalFields(true);
       openModal('modal-create-election');
     };
   }
@@ -7511,7 +7567,7 @@ function setupElectionAdminListeners() {
       const level = card.getAttribute('data-level');
       const typeInput = document.getElementById('election-input-type');
       if (typeInput) typeInput.value = level;
-      updateCreateElectionModalFields();
+      updateCreateElectionModalFields(true);
     };
   });
 
@@ -7519,7 +7575,7 @@ function setupElectionAdminListeners() {
   const modalStateSelect = document.getElementById('election-select-state');
   if (modalStateSelect) {
     modalStateSelect.onchange = () => {
-      updateCreateElectionModalFields();
+      updateCreateElectionModalFields(true);
     };
   }
 
@@ -7527,7 +7583,7 @@ function setupElectionAdminListeners() {
   const modalLocalState = document.getElementById('election-local-body-state');
   if (modalLocalState) {
     modalLocalState.onchange = () => {
-      updateCreateElectionModalFields();
+      updateCreateElectionModalFields(true);
     };
   }
 
@@ -7535,7 +7591,7 @@ function setupElectionAdminListeners() {
   const modalYearInput = document.getElementById('election-input-year');
   if (modalYearInput) {
     modalYearInput.oninput = () => {
-      updateCreateElectionModalFields();
+      updateCreateElectionModalFields(false);
     };
   }
 
@@ -7584,8 +7640,8 @@ function setupElectionAdminListeners() {
         formCreateElection.reset();
         closeModal('modal-create-election');
 
-        appData.elections = await apiGetElections();
-        appData.selectedElectionId = newEl.id || appData.elections[appData.elections.length - 1]?.id;
+        appData.elections = sortElectionsByYear(await apiGetElections());
+        appData.selectedElectionId = newEl.id || appData.elections[0]?.id;
 
         const cRes = await apiGetConstituencies({ election_id: appData.selectedElectionId });
         if (cRes && cRes.data) {
@@ -7651,7 +7707,7 @@ function setupElectionAdminListeners() {
         alert('Election campaign updated successfully!');
         closeModal('modal-edit-election');
 
-        appData.elections = await apiGetElections();
+        appData.elections = sortElectionsByYear(await apiGetElections());
         renderElectionsView();
       } catch (err) {
         alert('Failed to update election campaign: ' + err.message);
@@ -7684,7 +7740,7 @@ function setupElectionAdminListeners() {
         await apiDeleteElection(elId);
         alert(`Election Campaign "${election.title}" was deleted successfully.`);
 
-        appData.elections = await apiGetElections();
+        appData.elections = sortElectionsByYear(await apiGetElections());
         if (appData.elections && appData.elections.length > 0) {
           appData.selectedElectionId = appData.elections[0].id;
           const cRes = await apiGetConstituencies({ election_id: appData.selectedElectionId });
