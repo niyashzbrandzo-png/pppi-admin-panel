@@ -371,12 +371,114 @@ export default function AdminViews() {
           <div className="view-header">
             <div>
               <h1 className="view-title"><i className="fa-solid fa-tower-broadcast" style={{ color: "#ef4444" }}></i> Live Streams
-                Monitoring</h1>
-              <p className="view-subtitle">Monitor ongoing active live broadcasts and view past stream sessions.</p>
+                &amp; Admin Broadcast Studio</h1>
+              <p className="view-subtitle">Go live directly from the Admin Panel with camera, microphone &amp; screen sharing for Website and Mobile viewers.</p>
             </div>
-            <button className="btn btn-outline" id="btn-refresh-livestreams">
-              <i className="fa-solid fa-rotate"></i> Refresh
-            </button>
+            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+              <button className="btn btn-outline" id="btn-refresh-livestreams">
+                <i className="fa-solid fa-rotate"></i> Refresh
+              </button>
+              <button className="btn admin-go-live-btn" id="btn-admin-go-live" type="button">
+                <span className="live-pulse-dot"></span>
+                <i className="fa-solid fa-video"></i> Go Live
+              </button>
+            </div>
+          </div>
+
+          {/* ADMIN GO LIVE STUDIO PANEL */}
+          <div id="admin-live-studio-panel" style={{ display: "none", marginBottom: "28px" }}>
+            {/* Pre-flight Launch Card */}
+            <div id="admin-live-setup-card" className="live-studio-card">
+              <div className="live-studio-card-header">
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <div className="live-studio-icon-badge">
+                    <i className="fa-solid fa-broadcast-tower"></i>
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "var(--text-primary)" }}>Start Official Admin Live Broadcast</h3>
+                    <p style={{ margin: "2px 0 0", fontSize: "13px", color: "var(--text-secondary)" }}>Streams live simultaneously to Website (<code>pppiconnect.com</code>) &amp; Mobile App viewers.</p>
+                  </div>
+                </div>
+                <button type="button" className="btn btn-sm btn-outline" id="btn-cancel-admin-live-setup">
+                  <i className="fa-solid fa-xmark"></i> Close
+                </button>
+              </div>
+
+              <div className="live-studio-form-grid">
+                <div className="form-group">
+                  <label htmlFor="admin-live-title" style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-primary)" }}>
+                    Broadcast Title <span style={{ color: "#ef4444" }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="admin-live-title"
+                    className="form-control"
+                    defaultValue="PPPI Official Live Address"
+                    placeholder="Enter live stream title (e.g. Presidential Address / Press Briefing)"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="admin-live-desc" style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-primary)" }}>
+                    Description / Agenda (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    id="admin-live-desc"
+                    className="form-control"
+                    placeholder="Brief description shown to viewers before joining..."
+                  />
+                </div>
+              </div>
+
+              <div className="live-studio-device-options">
+                <label className="live-studio-check">
+                  <input type="checkbox" id="admin-live-cam-toggle" defaultChecked />
+                  <span><i className="fa-solid fa-camera"></i> Start with Camera On</span>
+                </label>
+                <label className="live-studio-check">
+                  <input type="checkbox" id="admin-live-mic-toggle" defaultChecked />
+                  <span><i className="fa-solid fa-microphone"></i> Start with Microphone On</span>
+                </label>
+                <span className="live-studio-tip">
+                  <i className="fa-solid fa-desktop"></i> Screen Sharing / Screen Present, Camera Switch &amp; Live Chat are built into the live studio controls.
+                </span>
+              </div>
+
+              <div id="admin-live-setup-error" style={{ display: "none", marginTop: "12px", padding: "10px 14px", borderRadius: "8px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.35)", color: "#fca5a5", fontSize: "13px" }}></div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
+                <button type="button" className="btn admin-go-live-btn" id="btn-start-admin-live">
+                  <i className="fa-solid fa-tower-broadcast"></i> Start Live Broadcast Now
+                </button>
+              </div>
+            </div>
+
+            {/* Active On-Air Studio Stage */}
+            <div id="admin-live-active-stage" className="live-studio-stage-wrap" style={{ display: "none" }}>
+              <div className="live-studio-topbar">
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <span className="on-air-pill">
+                    <span className="live-pulse-dot"></span> ON AIR &bull; ADMIN LIVE
+                  </span>
+                  <strong id="admin-active-live-title" style={{ color: "#ffffff", fontSize: "15px" }}>Live Broadcast</strong>
+                  <span className="live-meta-chip">
+                    <i className="fa-solid fa-eye"></i> <span id="admin-active-live-viewers">1</span> Viewers
+                  </span>
+                  <span className="live-meta-chip">
+                    Room: <code id="admin-active-live-room">-</code>
+                  </span>
+                </div>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+                  <button type="button" className="btn btn-sm btn-outline" id="btn-copy-live-watch-link" style={{ color: "#e2e8f0", borderColor: "rgba(255,255,255,0.2)" }}>
+                    <i className="fa-solid fa-link"></i> Copy Watch Link
+                  </button>
+                  <button type="button" className="btn btn-sm" id="btn-admin-end-live-studio" style={{ background: "#dc2626", color: "#ffffff", fontWeight: "700" }}>
+                    <i className="fa-solid fa-circle-stop"></i> End Live Broadcast
+                  </button>
+                </div>
+              </div>
+              <div id="zego-admin-studio-container" className="zego-admin-studio-container"></div>
+            </div>
           </div>
 
           {/* Stats Bar */}

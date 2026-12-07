@@ -29,6 +29,8 @@ import {
   apiDeleteNotification,
   apiGetLiveStreams,
   apiGetActiveLiveStreams,
+  apiStartLiveStream,
+  apiGetZegoToken,
   apiEndLiveStream,
   apiGetEnquiries,
   apiDeleteEnquiry,
@@ -218,6 +220,7 @@ async function initApp() {
   setupMarriageAdminListeners();
   setupEmergencyAdminListeners();
   setupElectionAdminListeners();
+  setupAdminLiveStudio();
   applyRoleAccessControl();
 
   // Global Click Event Delegation for Maintenance controls
@@ -2191,8 +2194,346 @@ function renderNotificationsTable() {
   });
 }
 
+// Live Streams Admin Broadcast Studio State
+let activeZegoHostInstance = null;
+let activeAdminBroadcast = null;
+let adminLivePollTimer = null;
+let isEndingAdminBroadcast = false;
+
+function getWebsiteWatchBaseUrl() {
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return 'http://localhost:3000';
+  }
+  return 'https://pppiconnect.com';
+}
+
+function showAdminLiveError(msg) {
+  const errEl = document.getElementById('admin-live-setup-error');
+  if (!errEl) return;
+  if (msg) {
+    errEl.textContent = msg;
+    errEl.style.display = 'block';
+  } else {
+    errEl.textContent = '';
+    errEl.style.display = 'none';
+  }
+}
+
+async function stopAdminLiveBroadcast({ skipConfirm = false, fromZegoLeave = false } = {}) {
+  if (isEndingAdminBroadcast) return;
+  if (!activeAdminBroadcast && !activeZegoHostInstance) return;
+
+  if (!skipConfirm && !confirm('End your current Admin live broadcast for all Website & Mobile viewers?')) {
+    return;
+  }
+
+  isEndingAdminBroadcast = true;
+  if (adminLivePollTimer) {
+    clearInterval(adminLivePollTimer);
+    adminLivePollTimer = null;
+  }
+
+  const endedId = activeAdminBroadcast?.live_id || activeAdminBroadcast?.id || null;
+  const zp = activeZegoHostInstance;
+  activeZegoHostInstance = null;
+  activeAdminBroadcast = null;
+
+  if (zp) {
+    try {
+      if (!fromZegoLeave && typeof zp.hangUp === 'function') {
+        zp.hangUp();
+      }
+      if (typeof zp.destroy === 'function') {
+        zp.destroy();
+      }
+    } catch (err) {
+      console.warn('Zego host cleanup notice:', err);
+    }
+  }
+
+  const stageContainer = document.getElementById('zego-admin-studio-container');
+  if (stageContainer) stageContainer.innerHTML = '';
+
+  const studioPanel = document.getElementById('admin-live-studio-panel');
+  const setupCard = document.getElementById('admin-live-setup-card');
+  const activeStage = document.getElementById('admin-live-active-stage');
+  if (activeStage) activeStage.style.display = 'none';
+  if (setupCard) setupCard.style.display = 'none';
+  if (studioPanel) studioPanel.style.display = 'none';
+
+  const btnGoLive = document.getElementById('btn-admin-go-live');
+  if (btnGoLive) {
+    btnGoLive.innerHTML = '<span class="live-pulse-dot"></span><i class="fa-solid fa-video"></i> Go Live';
+  }
+
+  try {
+    if (endedId) {
+      await apiEndLiveStream(endedId);
+    }
+    appData.liveStreams = await apiGetLiveStreams();
+    updateBadges();
+    renderLiveStreamsView();
+  } catch (err) {
+    console.warn('End live stream API warning:', err);
+  } finally {
+    isEndingAdminBroadcast = false;
+  }
+}
+
+async function startAdminLiveBroadcast() {
+  const titleInput = document.getElementById('admin-live-title');
+  const descInput = document.getElementById('admin-live-desc');
+  const camToggle = document.getElementById('admin-live-cam-toggle');
+  const micToggle = document.getElementById('admin-live-mic-toggle');
+  const startBtn = document.getElementById('btn-start-admin-live');
+
+  const title = (titleInput?.value || '').trim() || 'PPPI Official Live Address';
+  const description = (descInput?.value || '').trim();
+  showAdminLiveError('');
+
+  if (activeAdminBroadcast || activeZegoHostInstance) {
+    await stopAdminLiveBroadcast({ skipConfirm: true });
+  }
+
+  setBtnLoading(startBtn, true, 'Starting Studio...', 'fa-spinner fa-spin');
+  try {
+    const stream = await apiStartLiveStream({ title, description });
+    const rawUser = JSON.parse(localStorage.getItem('pppi_admin_user') || sessionStorage.getItem('pppi_admin_user') || '{}');
+    const hostName = rawUser?.name || stream.host_name || 'PPPI Admin';
+    const hostUserId = `host_${stream.host_id || rawUser?.id || 1}`;
+
+    const tokenPayload = await apiGetZegoToken({
+      live_id: stream.live_id,
+      user_id: hostUserId,
+      role: 'host',
+    });
+
+    const { ZegoUIKitPrebuilt } = await import('@zegocloud/zego-uikit-prebuilt');
+    const kitToken = ZegoUIKitPrebuilt.generateKitTokenForProduction(
+      Number(tokenPayload.appID || stream.appID || 35650515),
+      tokenPayload.token,
+      tokenPayload.roomID || stream.live_id,
+      tokenPayload.userID || hostUserId,
+      hostName
+    );
+
+    const studioPanel = document.getElementById('admin-live-studio-panel');
+    const setupCard = document.getElementById('admin-live-setup-card');
+    const activeStage = document.getElementById('admin-live-active-stage');
+    const stageContainer = document.getElementById('zego-admin-studio-container');
+
+    if (studioPanel) studioPanel.style.display = 'block';
+    if (setupCard) setupCard.style.display = 'none';
+    if (activeStage) activeStage.style.display = 'block';
+    if (stageContainer) stageContainer.innerHTML = '';
+
+    const elTitle = document.getElementById('admin-active-live-title');
+    const elRoom = document.getElementById('admin-active-live-room');
+    const elViewers = document.getElementById('admin-active-live-viewers');
+    if (elTitle) elTitle.textContent = stream.title || title;
+    if (elRoom) elRoom.textContent = stream.live_id;
+    if (elViewers) elViewers.textContent = String(stream.viewer_count || 1);
+
+    const btnGoLive = document.getElementById('btn-admin-go-live');
+    if (btnGoLive) {
+      btnGoLive.innerHTML = '<span class="live-pulse-dot"></span><i class="fa-solid fa-tower-broadcast"></i> Studio On Air';
+    }
+
+    const zp = ZegoUIKitPrebuilt.create(kitToken);
+    activeZegoHostInstance = zp;
+    activeAdminBroadcast = stream;
+
+    const watchUrl = `${getWebsiteWatchBaseUrl()}/live?room=${encodeURIComponent(stream.live_id)}`;
+
+    zp.joinRoom({
+      container: stageContainer,
+      scenario: {
+        mode: ZegoUIKitPrebuilt.LiveStreaming,
+        config: {
+          role: ZegoUIKitPrebuilt.Host,
+        },
+      },
+      showPreJoinView: false,
+      turnOnCameraWhenJoining: camToggle ? Boolean(camToggle.checked) : true,
+      turnOnMicrophoneWhenJoining: micToggle ? Boolean(micToggle.checked) : true,
+      showMyCameraToggleButton: true,
+      showMyMicrophoneToggleButton: true,
+      showAudioVideoSettingsButton: true,
+      showScreenSharingButton: true,
+      screenSharingConfig: {
+        resolution: ZegoUIKitPrebuilt.ScreenSharingResolution_1080P || '1080p',
+        onError: (errCode) => {
+          if (errCode === 1103010 || errCode === 1103065) {
+            return 'Screen sharing was cancelled or blocked by browser permissions.';
+          }
+          return undefined;
+        },
+      },
+      showLayoutButton: true,
+      showTextChat: true,
+      showUserList: true,
+      showLeavingView: false,
+      showLeaveRoomConfirmDialog: true,
+      leaveRoomDialogConfig: {
+        titleText: 'End Live Broadcast?',
+        descriptionText: 'Leaving stops your live video/screen feed and ends the stream for Website and Mobile viewers.',
+      },
+      sharedLinks: [
+        {
+          name: 'Website Watch Link',
+          url: watchUrl,
+        },
+      ],
+      onLiveEnd: () => {
+        if (activeAdminBroadcast && !isEndingAdminBroadcast) {
+          stopAdminLiveBroadcast({ skipConfirm: true, fromZegoLeave: true });
+        }
+      },
+      onLeaveRoom: () => {
+        stopAdminLiveBroadcast({ skipConfirm: true, fromZegoLeave: true });
+      },
+    });
+
+    // Automatically trigger Zego's internal "Go Live" button once room renders so 1 click starts live streaming immediately
+    let autoGoLiveAttempts = 0;
+    const autoGoLiveTimer = setInterval(() => {
+      autoGoLiveAttempts += 1;
+      if (!activeAdminBroadcast || isEndingAdminBroadcast || autoGoLiveAttempts > 30) {
+        clearInterval(autoGoLiveTimer);
+        return;
+      }
+      const zegoGoBtn = document.getElementById('ZegoLiveButton');
+      const label = (zegoGoBtn?.textContent || '').trim();
+      if (zegoGoBtn && /^go live$/i.test(label)) {
+        clearInterval(autoGoLiveTimer);
+        zegoGoBtn.click();
+      } else if (zegoGoBtn && /stop/i.test(label)) {
+        clearInterval(autoGoLiveTimer);
+      }
+    }, 200);
+
+    activeStage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    appData.liveStreams = await apiGetLiveStreams();
+    updateBadges();
+    renderLiveStreamsView();
+
+    if (adminLivePollTimer) clearInterval(adminLivePollTimer);
+    adminLivePollTimer = setInterval(async () => {
+      if (!activeAdminBroadcast) return;
+      try {
+        const activeList = await apiGetActiveLiveStreams();
+        const current = activeList.find(s => s.live_id === activeAdminBroadcast.live_id || s.id === activeAdminBroadcast.id);
+        const viewersEl = document.getElementById('admin-active-live-viewers');
+        if (current && viewersEl) {
+          viewersEl.textContent = String(current.viewer_count || 1);
+        }
+      } catch (e) {
+        // ignore transient poll errors
+      }
+    }, 5000);
+  } catch (err) {
+    console.error('Admin Go Live start failed:', err);
+    showAdminLiveError(err.message || 'Failed to launch live broadcast. Check camera/microphone permissions and backend connection.');
+  } finally {
+    setBtnLoading(startBtn, false);
+  }
+}
+
+function setupAdminLiveStudio() {
+  const btnGoLive = document.getElementById('btn-admin-go-live');
+  const btnCancelSetup = document.getElementById('btn-cancel-admin-live-setup');
+  const btnStartBroadcast = document.getElementById('btn-start-admin-live');
+  const btnEndBroadcast = document.getElementById('btn-admin-end-live-studio');
+  const btnCopyWatch = document.getElementById('btn-copy-live-watch-link');
+
+  if (btnGoLive && !btnGoLive.dataset.bound) {
+    btnGoLive.dataset.bound = 'true';
+    btnGoLive.addEventListener('click', () => {
+      const studioPanel = document.getElementById('admin-live-studio-panel');
+      const setupCard = document.getElementById('admin-live-setup-card');
+      const activeStage = document.getElementById('admin-live-active-stage');
+      if (studioPanel) studioPanel.style.display = 'block';
+      showAdminLiveError('');
+      if (activeAdminBroadcast) {
+        if (setupCard) setupCard.style.display = 'none';
+        if (activeStage) activeStage.style.display = 'block';
+      } else {
+        if (setupCard) setupCard.style.display = 'block';
+        if (activeStage) activeStage.style.display = 'none';
+        document.getElementById('admin-live-title')?.focus();
+      }
+      studioPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  if (btnCancelSetup && !btnCancelSetup.dataset.bound) {
+    btnCancelSetup.dataset.bound = 'true';
+    btnCancelSetup.addEventListener('click', () => {
+      const studioPanel = document.getElementById('admin-live-studio-panel');
+      const setupCard = document.getElementById('admin-live-setup-card');
+      if (setupCard) setupCard.style.display = 'none';
+      if (!activeAdminBroadcast && studioPanel) studioPanel.style.display = 'none';
+      showAdminLiveError('');
+    });
+  }
+
+  if (btnStartBroadcast && !btnStartBroadcast.dataset.bound) {
+    btnStartBroadcast.dataset.bound = 'true';
+    btnStartBroadcast.addEventListener('click', () => {
+      startAdminLiveBroadcast();
+    });
+  }
+
+  if (btnEndBroadcast && !btnEndBroadcast.dataset.bound) {
+    btnEndBroadcast.dataset.bound = 'true';
+    btnEndBroadcast.addEventListener('click', () => {
+      stopAdminLiveBroadcast({ skipConfirm: false });
+    });
+  }
+
+  if (btnCopyWatch && !btnCopyWatch.dataset.bound) {
+    btnCopyWatch.dataset.bound = 'true';
+    btnCopyWatch.addEventListener('click', async () => {
+      const room = activeAdminBroadcast?.live_id || '';
+      const url = `${getWebsiteWatchBaseUrl()}/live${room ? `?room=${encodeURIComponent(room)}` : ''}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        const orig = btnCopyWatch.innerHTML;
+        btnCopyWatch.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+        setTimeout(() => { btnCopyWatch.innerHTML = orig; }, 1800);
+      } catch (e) {
+        prompt('Copy Website Live Watch URL:', url);
+      }
+    });
+  }
+
+  if (typeof window !== 'undefined' && !window.__pppiAdminLiveUnloadBound) {
+    window.__pppiAdminLiveUnloadBound = true;
+    window.addEventListener('beforeunload', () => {
+      if (!activeAdminBroadcast) return;
+      const token = getAdminToken();
+      const base = getApiBaseUrl();
+      const streamKey = activeAdminBroadcast.live_id || activeAdminBroadcast.id;
+      if (streamKey) {
+        try {
+          fetch(`${base}/live-streams/${streamKey}/end`, {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+            },
+          });
+        } catch (e) {}
+      }
+    });
+  }
+}
+
 // Render Live Streams View
 function renderLiveStreamsView() {
+  setupAdminLiveStudio();
   const activeGrid = document.getElementById('active-streams-grid');
   const tbody = document.getElementById('livestreams-table-body');
   const btnRefresh = document.getElementById('btn-refresh-livestreams');
@@ -2228,7 +2569,7 @@ function renderLiveStreamsView() {
   if (activeGrid) {
     activeGrid.innerHTML = '';
     if (activeStreams.length === 0) {
-      activeGrid.innerHTML = `<div style="grid-column: 1/-1; padding:30px; text-align:center; color:var(--text-muted); background:var(--bg-card); border-radius:12px; border:1px dashed var(--border-color);">No broadcast live stream active right now.</div>`;
+      activeGrid.innerHTML = `<div style="grid-column: 1/-1; padding:30px; text-align:center; color:var(--text-muted); background:var(--bg-card); border-radius:12px; border:1px dashed var(--border-color);">No broadcast live stream active right now. Click <strong>Go Live</strong> above to start streaming.</div>`;
     } else {
       activeStreams.forEach(stream => {
         const card = document.createElement('div');
@@ -2266,7 +2607,7 @@ function renderLiveStreamsView() {
           <p style="font-size:13px; color:var(--text-secondary); margin-bottom:8px;"><i class="fa-solid fa-user" style="color:var(--accent-indigo);"></i> Host: ${stream.host_name || 'Host'}</p>
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted); border-top:1px solid var(--border-color); padding-top:12px; margin-top:auto;">
             <span>Status: <strong style="color:#ef4444;">ACTIVE BROADCAST</strong></span>
-            <button class="btn btn-sm btn-outline btn-end-stream" data-id="${stream.id}" style="color:#ef4444; border-color:#ef4444; font-weight:600;">
+            <button class="btn btn-sm btn-outline btn-end-stream" data-id="${stream.id}" data-live-id="${stream.live_id}" style="color:#ef4444; border-color:#ef4444; font-weight:600;">
               <i class="fa-solid fa-circle-stop"></i> End Stream (Moderate)
             </button>
           </div>
@@ -2278,13 +2619,18 @@ function renderLiveStreamsView() {
         btn.addEventListener('click', async (e) => {
           const targetBtn = e.currentTarget;
           const id = targetBtn.getAttribute('data-id');
+          const liveId = targetBtn.getAttribute('data-live-id');
           if (confirm('End this live stream immediately as Admin moderator?')) {
             setBtnLoading(targetBtn, true, 'Ending...');
             try {
-              await apiEndLiveStream(id);
-              appData.liveStreams = await apiGetLiveStreams();
-              updateBadges();
-              renderLiveStreamsView();
+              if (activeAdminBroadcast && (String(activeAdminBroadcast.id) === String(id) || activeAdminBroadcast.live_id === liveId)) {
+                await stopAdminLiveBroadcast({ skipConfirm: true });
+              } else {
+                await apiEndLiveStream(id);
+                appData.liveStreams = await apiGetLiveStreams();
+                updateBadges();
+                renderLiveStreamsView();
+              }
               alert('Live stream ended successfully.');
             } finally {
               setBtnLoading(targetBtn, false);
@@ -2318,7 +2664,7 @@ function renderLiveStreamsView() {
           <td>${stream.viewer_count || 0}</td>
           <td>${startedText}</td>
           <td>
-            ${isLive ? `<button class="btn btn-sm btn-outline btn-end-stream-table" data-id="${stream.id}" style="color:#ef4444;"><i class="fa-solid fa-stop"></i> End</button>` : `<span style="color:var(--text-muted); font-size:12px;">Completed</span>`}
+            ${isLive ? `<button class="btn btn-sm btn-outline btn-end-stream-table" data-id="${stream.id}" data-live-id="${stream.live_id}" style="color:#ef4444;"><i class="fa-solid fa-stop"></i> End</button>` : `<span style="color:var(--text-muted); font-size:12px;">Completed</span>`}
           </td>
         `;
         tbody.appendChild(tr);
@@ -2328,13 +2674,18 @@ function renderLiveStreamsView() {
         btn.addEventListener('click', async (e) => {
           const targetBtn = e.currentTarget;
           const id = targetBtn.getAttribute('data-id');
+          const liveId = targetBtn.getAttribute('data-live-id');
           if (confirm('End this active stream session?')) {
             setBtnLoading(targetBtn, true, 'Ending...');
             try {
-              await apiEndLiveStream(id);
-              appData.liveStreams = await apiGetLiveStreams();
-              updateBadges();
-              renderLiveStreamsView();
+              if (activeAdminBroadcast && (String(activeAdminBroadcast.id) === String(id) || activeAdminBroadcast.live_id === liveId)) {
+                await stopAdminLiveBroadcast({ skipConfirm: true });
+              } else {
+                await apiEndLiveStream(id);
+                appData.liveStreams = await apiGetLiveStreams();
+                updateBadges();
+                renderLiveStreamsView();
+              }
             } finally {
               setBtnLoading(targetBtn, false);
             }

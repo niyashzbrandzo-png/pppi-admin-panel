@@ -641,6 +641,35 @@ export async function apiGetActiveLiveStreams() {
   return [];
 }
 
+export async function apiStartLiveStream({ title, description }) {
+  const token = getAdminToken();
+  const data = await request('/live-streams/start', {
+    method: 'POST',
+    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+    body: JSON.stringify({ title, description }),
+  });
+  if (!data || !data.data || (data.status && data.status >= 400)) {
+    throw new Error(data?.message || 'Unable to start live stream on server.');
+  }
+  return data.data;
+}
+
+export async function apiGetZegoToken({ live_id, user_id, role = 'host' }) {
+  const token = getAdminToken();
+  const qs = new URLSearchParams({
+    live_id: String(live_id || ''),
+    user_id: String(user_id || ''),
+    role: String(role || 'host'),
+  }).toString();
+  const data = await request(`/live-streams/token?${qs}`, {
+    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+  });
+  if (!data || !data.data || !data.data.token) {
+    throw new Error(data?.message || 'Unable to obtain ZEGOCLOUD token from server.');
+  }
+  return data.data;
+}
+
 export async function apiEndLiveStream(streamId) {
   const token = getAdminToken();
   const data = await request(`/live-streams/${streamId}/end`, {
