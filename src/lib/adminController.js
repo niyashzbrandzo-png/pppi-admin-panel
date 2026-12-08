@@ -2296,17 +2296,29 @@ async function startAdminLiveBroadcast() {
   }
 
   setBtnLoading(startBtn, true, 'Starting Studio...', 'fa-spinner fa-spin');
+  let createdStream = null;
   try {
     const stream = await apiStartLiveStream({ title, description });
+    createdStream = stream;
     const rawUser = JSON.parse(localStorage.getItem('pppi_admin_user') || sessionStorage.getItem('pppi_admin_user') || '{}');
     const hostName = rawUser?.name || stream.host_name || 'PPPI Admin';
     const hostUserId = `host_${stream.host_id || rawUser?.id || 1}`;
 
-    const tokenPayload = await apiGetZegoToken({
-      live_id: stream.live_id,
-      user_id: hostUserId,
-      role: 'host',
-    });
+    let tokenPayload = null;
+    if (stream.token && stream.appID) {
+      tokenPayload = {
+        appID: stream.appID,
+        token: stream.token,
+        roomID: stream.live_id,
+        userID: hostUserId,
+      };
+    } else {
+      tokenPayload = await apiGetZegoToken({
+        live_id: stream.live_id,
+        user_id: hostUserId,
+        role: 'host',
+      });
+    }
 
     const { ZegoUIKitPrebuilt } = await import('@zegocloud/zego-uikit-prebuilt');
     const kitToken = ZegoUIKitPrebuilt.generateKitTokenForProduction(
@@ -2434,6 +2446,13 @@ async function startAdminLiveBroadcast() {
     }, 5000);
   } catch (err) {
     console.error('Admin Go Live start failed:', err);
+    if (createdStream && !activeAdminBroadcast) {
+      try {
+        await apiEndLiveStream(createdStream.live_id || createdStream.id);
+      } catch (endErr) {
+        console.warn('Rollback failed live stream cleanup notice:', endErr);
+      }
+    }
     showAdminLiveError(err.message || 'Failed to launch live broadcast. Check camera/microphone permissions and backend connection.');
   } finally {
     setBtnLoading(startBtn, false);
