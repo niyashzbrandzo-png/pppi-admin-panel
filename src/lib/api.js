@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PPPI Admin Portal - API Integration Layer
+   PPPI Admin Portal - API Integration Layer (100% Live Database Sync)
    Target Server: https://api.pppiconnect.com/api
    ========================================================================== */
 
@@ -8,12 +8,22 @@ const isLocal = typeof window !== 'undefined' && !isHttps && (window.location.ho
 const LOCAL_API_URL = "http://localhost:5000/api";
 const REMOTE_API_URL = "https://api.pppiconnect.com/api";
 
-// Purge any accidental localhost storage in live production
+// Purge any legacy client-side mock/cache entries so admin always reflects live PostgreSQL data
 if (typeof window !== 'undefined') {
   const stored = localStorage.getItem('pppi_api_url');
   if (isHttps && stored && stored.includes('localhost')) {
     localStorage.removeItem('pppi_api_url');
   }
+  [
+    'pppi_newsletters_data',
+    'pppi_maintenance_settings',
+    'pppi_admin_publicities_cache',
+    'pppi_admin_complaints_cache',
+    'pppi_local_jobs',
+    'pppi_local_applications',
+  ].forEach((k) => {
+    try { localStorage.removeItem(k); } catch (_) {}
+  });
 }
 
 const DEFAULT_API_URL = isLocal ? LOCAL_API_URL : REMOTE_API_URL;
@@ -39,10 +49,11 @@ export function setApiBaseUrl(url) {
    Admin Authentication Layer
    ========================================================================== */
 export function getAdminToken() {
+  if (typeof window === 'undefined') return null;
   return localStorage.getItem('pppi_admin_token') || sessionStorage.getItem('pppi_admin_token') || null;
 }
 
-export async function apiLoginAdmin(phone, password, rememberMe = false) {
+export async function apiLoginAdmin(phone, password) {
   let targetUrl = API_BASE_URL;
 
   const tryFetch = async (baseUrl) => {
@@ -95,152 +106,12 @@ export async function apiLoginAdmin(phone, password, rememberMe = false) {
   return data;
 }
 
-
 export function apiLogoutAdmin() {
   localStorage.removeItem('pppi_admin_token');
   localStorage.removeItem('pppi_admin_user');
   sessionStorage.removeItem('pppi_admin_token');
   sessionStorage.removeItem('pppi_admin_user');
 }
-
-// Demo fallback mock data when server is offline or empty
-const MOCK_USERS = [
-  {
-    id: 1,
-    name: 'Ravi Kumar',
-    email: 'ravi.kumar@example.com',
-    phone: '9876543210',
-    role: 'ADMIN',
-    status: true,
-    is_paid: true,
-    createdat: '2026-01-15T10:00:00Z',
-    father_name: 'Suresh Kumar',
-    blood_group: 'O+',
-    district: 'Chennai',
-    state_ut: 'Tamil Nadu'
-  },
-  {
-    id: 2,
-    name: 'Ananya Sharma',
-    email: 'ananya.s@example.com',
-    phone: '9812345678',
-    role: 'USER',
-    status: true,
-    is_paid: true,
-    createdat: '2026-02-10T14:30:00Z',
-    father_name: 'Ramesh Sharma',
-    blood_group: 'B+',
-    district: 'Bangalore',
-    state_ut: 'Karnataka'
-  },
-  {
-    id: 3,
-    name: 'Vikram Singh',
-    email: 'vikram.singh@example.com',
-    phone: '9765432109',
-    role: 'USER',
-    status: true,
-    is_paid: false,
-    createdat: '2026-03-01T09:15:00Z',
-    father_name: 'Mahipal Singh',
-    blood_group: 'A+',
-    district: 'Jaipur',
-    state_ut: 'Rajasthan'
-  },
-  {
-    id: 4,
-    name: 'Priya Sundaram',
-    email: 'priya.sundaram@example.com',
-    phone: '9654321098',
-    role: 'USER',
-    status: false,
-    is_paid: true,
-    createdat: '2026-03-12T16:20:00Z',
-    father_name: 'Sundaram K',
-    blood_group: 'AB+',
-    district: 'Coimbatore',
-    state_ut: 'Tamil Nadu'
-  }
-];
-
-const MOCK_POSTS = [
-  {
-    id: 101,
-    user_id: 1,
-    user: { id: 1, name: 'Ravi Kumar', profile_image: '' },
-    description: 'Welcome to the PPPI Community Platform! Excited to share our new digital initiatives.',
-    images: [{ id: 1, image_url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80' }],
-    total_likes: 24,
-    total_comments: 8,
-    total_shares: 5,
-    status: true,
-    created_at: '2026-03-20T11:00:00Z'
-  },
-  {
-    id: 102,
-    user_id: 2,
-    user: { id: 2, name: 'Ananya Sharma', profile_image: '' },
-    description: 'Great workshop on youth empowerment organized by PPPI team today in Bangalore.',
-    images: [{ id: 2, image_url: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80' }],
-    total_likes: 45,
-    total_comments: 14,
-    total_shares: 12,
-    status: true,
-    created_at: '2026-03-22T15:30:00Z'
-  }
-];
-
-const MOCK_PLANS = [
-  {
-    id: 1,
-    plan_name: 'Gold Membership Plan',
-    price: 15000.00,
-    is_free: false,
-    is_popular: true,
-    status: true,
-    plan_benefits: [
-      { id: 1, benefit: 'Full Voting & General Body Access' },
-      { id: 2, benefit: 'Priority Event Invitations' },
-      { id: 3, benefit: 'Official ID Card & Member Badge' },
-      { id: 4, benefit: 'Direct Representative Connect' }
-    ]
-  },
-  {
-    id: 2,
-    plan_name: 'Silver Membership Plan',
-    price: 5000.00,
-    is_free: false,
-    is_popular: false,
-    status: true,
-    plan_benefits: [
-      { id: 5, benefit: 'Community Member Access' },
-      { id: 6, benefit: 'Digital Newsletter & Updates' },
-      { id: 7, benefit: 'Event Participation' }
-    ]
-  },
-  {
-    id: 3,
-    plan_name: 'Student & Youth Membership',
-    price: 0.00,
-    is_free: true,
-    is_popular: false,
-    status: true,
-    plan_benefits: [
-      { id: 8, benefit: 'Free Access to Youth Workshops' },
-      { id: 9, benefit: 'Volunteer Recognition Certificate' }
-    ]
-  }
-];
-
-let MOCK_EVENTS = [];
-
-
-const MOCK_DONATIONS = [
-  { id: 'TXN-9021', donor: 'Ravi Kumar', fund: 'Gold Membership Fee', amount: 15000, method: 'Razorpay UPI', status: 'SUCCESS', date: '2026-03-24 14:22' },
-  { id: 'TXN-9022', donor: 'Ananya Sharma', fund: 'Development Fund', amount: 5000, method: 'Razorpay Card', status: 'SUCCESS', date: '2026-03-25 11:05' },
-  { id: 'TXN-9023', donor: 'Karthik Raja', fund: 'Event Sponsorship', amount: 25000, method: 'Netbanking', status: 'SUCCESS', date: '2026-03-26 16:45' },
-  { id: 'TXN-9024', donor: 'Priya Sundaram', fund: 'Gold Membership Fee', amount: 15000, method: 'Razorpay GPay', status: 'SUCCESS', date: '2026-03-27 09:30' }
-];
 
 /* Helper HTTP Request wrapper */
 async function request(endpoint, options = {}) {
@@ -270,6 +141,7 @@ async function request(endpoint, options = {}) {
       }
       const errorJson = await res.json().catch(() => null);
       if (errorJson) return errorJson;
+      return { status: res.status, success: false, message: `Server returned status ${res.status}` };
     } catch (err) {
       lastError = err;
     }
@@ -279,40 +151,38 @@ async function request(endpoint, options = {}) {
   return null;
 }
 
+function assertApiSuccess(res, fallbackMsg) {
+  if (!res) {
+    throw new Error(fallbackMsg || 'Unable to reach backend server.');
+  }
+  if ((res.status && res.status >= 400) || res.success === false) {
+    throw new Error(res.message || fallbackMsg || 'Request failed on server.');
+  }
+  return res;
+}
+
 /* 1. USERS API */
 export async function apiGetUsers() {
-
   const data = await request('/users');
-  if (data && data.data && data.data.length > 0) {
+  if (data && Array.isArray(data.data)) {
     return data.data;
   }
-  return MOCK_USERS;
+  return [];
 }
 
 export async function apiUpdateUser(userId, updateData) {
-  const data = await request(`/users/${userId}`, {
+  const res = await request(`/users/${userId}`, {
     method: 'PUT',
     body: JSON.stringify(updateData)
   });
-  if (data && data.data) {
-    return data.data;
-  }
-  // Mock local update fallback
-  const index = MOCK_USERS.findIndex(u => u.id === Number(userId));
-  if (index !== -1) {
-    MOCK_USERS[index] = { ...MOCK_USERS[index], ...updateData };
-    return MOCK_USERS[index];
-  }
-  return updateData;
+  assertApiSuccess(res, 'Failed to update user');
+  return res.data;
 }
 
 export async function apiDeleteUser(userId) {
   const res = await request(`/users/${userId}`, { method: 'DELETE' });
-  const index = MOCK_USERS.findIndex(u => u.id === Number(userId));
-  if (index !== -1) {
-    MOCK_USERS.splice(index, 1);
-  }
-  return res ? res.status === 200 : true;
+  assertApiSuccess(res, 'Failed to delete user');
+  return true;
 }
 
 /* 2. POSTS API */
@@ -326,57 +196,27 @@ export async function apiGetPosts() {
       return data.data;
     }
   }
-  return MOCK_POSTS;
+  return [];
 }
 
 export async function apiDeletePost(postId) {
-  const token = getAdminToken();
-  const res = await request(`/posts/${postId}`, {
-    method: 'DELETE',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  const index = MOCK_POSTS.findIndex(p => p.id === Number(postId));
-  if (index !== -1) {
-    MOCK_POSTS.splice(index, 1);
-  }
-  return res ? res.status === 200 : true;
+  const res = await request(`/posts/${postId}`, { method: 'DELETE' });
+  assertApiSuccess(res, 'Failed to delete post');
+  return true;
 }
-
-/* 6. NOTIFICATIONS API */
-let MOCK_NOTIFICATIONS = [
-  {
-    id: 1,
-    title: 'Welcome to PPPI Community',
-    message: 'Thank you for joining the PPPI network. Complete your profile to connect with members.',
-    target: 'All Members',
-    created_at: '2026-03-25 10:00 AM'
-  },
-  {
-    id: 2,
-    title: 'Upcoming Leadership Summit 2026',
-    message: 'Register now for the annual leadership summit in Chennai Trade Center.',
-    target: 'Gold Plan Members',
-    created_at: '2026-03-28 02:30 PM'
-  }
-];
 
 /* 3. PLANS API */
 export async function apiGetPlans() {
   const data = await request('/plans');
-  if (data && data.data) {
+  if (data && Array.isArray(data.data)) {
     return data.data;
   }
   return [];
 }
 
 export async function apiCreatePlan(planData) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/plans`, {
+  const res = await request('/plans', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-    },
     body: JSON.stringify({
       plan_name: planData.plan_name,
       price: Number(planData.price),
@@ -386,17 +226,12 @@ export async function apiCreatePlan(planData) {
         : (planData.benefits || [])
     })
   });
-  return await res.json();
+  return assertApiSuccess(res, 'Failed to create plan');
 }
 
 export async function apiUpdatePlan(id, planData) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/plans/${id}`, {
+  const res = await request(`/plans/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-    },
     body: JSON.stringify({
       plan_name: planData.plan_name,
       price: Number(planData.price),
@@ -406,37 +241,26 @@ export async function apiUpdatePlan(id, planData) {
         : (planData.benefits || [])
     })
   });
-  return await res.json();
+  return assertApiSuccess(res, 'Failed to update plan');
 }
 
 export async function apiDeletePlan(id) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/plans/${id}`, {
-    method: 'DELETE',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  return await res.json();
+  const res = await request(`/plans/${id}`, { method: 'DELETE' });
+  return assertApiSuccess(res, 'Failed to delete plan');
 }
 
 /* 4. EVENTS API */
 export async function apiGetEvents() {
-  const token = getAdminToken();
-  const data = await request('/events', {
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
+  const data = await request('/events');
   if (data && Array.isArray(data.data)) {
     return data.data;
   }
   return [];
-
 }
 
 export async function apiGetEventRegistrations(eventId) {
-  const token = getAdminToken();
   try {
-    const data = await request(`/events/${eventId}/registrations`, {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-    });
+    const data = await request(`/events/${eventId}/registrations`);
     if (data) {
       if (Array.isArray(data.data)) return data.data;
       if (data.data && Array.isArray(data.data.registrations)) return data.data.registrations;
@@ -450,10 +274,8 @@ export async function apiGetEventRegistrations(eventId) {
 }
 
 export async function apiCreateEvent(eventData) {
-  const token = getAdminToken();
   const res = await request('/events', {
     method: 'POST',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
     body: JSON.stringify({
       title: eventData.title,
       description: eventData.description,
@@ -464,114 +286,53 @@ export async function apiCreateEvent(eventData) {
       organizer: eventData.organizer || 'PPPI Headquarters'
     })
   });
-  if (res && res.data) {
-    return res.data;
-  }
-  const newEvent = {
-    id: Date.now(),
-    title: eventData.title,
-    date: eventData.date,
-    time: eventData.time,
-    venue: eventData.venue,
-    banner_image: eventData.banner || eventData.banner_image || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80',
-    description: eventData.description,
-    total_registrations: 0
-  };
-  MOCK_EVENTS.unshift(newEvent);
-  return newEvent;
+  assertApiSuccess(res, 'Failed to create event');
+  return res.data;
 }
-
 
 export async function apiDeleteEvent(eventId) {
-  const token = getAdminToken();
-  const res = await request(`/events/${eventId}`, {
-    method: 'DELETE',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  MOCK_EVENTS = MOCK_EVENTS.filter(e => e.id !== Number(eventId));
-  return res ? res.status === 200 : true;
+  const res = await request(`/events/${eventId}`, { method: 'DELETE' });
+  assertApiSuccess(res, 'Failed to delete event');
+  return true;
 }
-
-const MOCK_EVENT_REGISTRATIONS = [
-  {
-    id: 1,
-    event_id: 2,
-    user_name: 'Prem',
-    user_phone: '9988776655',
-    user_email: 'prem@gmail.com',
-    created_at: '2026-07-29T13:30:07.931Z',
-    notes: 'Attending with 2 members'
-  },
-  {
-    id: 2,
-    event_id: 1,
-    user_name: 'Ravi Kumar',
-    user_phone: '9876543210',
-    user_email: 'ravi.kumar@example.com',
-    created_at: '2026-07-28T10:15:00.000Z',
-    notes: 'Keynote Speaker'
-  }
-];
-
-
-
-
-
 
 /* 5. FUNDS & DONATIONS MODULE */
 export async function apiGetFunds() {
   const data = await request('/funds');
-  if (data && data.data) {
+  if (data && Array.isArray(data.data)) {
     return data.data;
   }
   return [];
 }
 
 export async function apiCreateFund(fundData) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/funds`, {
+  const res = await request('/funds', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-    },
     body: JSON.stringify(fundData)
   });
-  return await res.json();
+  return assertApiSuccess(res, 'Failed to create fund');
 }
 
 export async function apiUpdateFund(id, fundData) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/funds/${id}`, {
+  const res = await request(`/funds/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-    },
     body: JSON.stringify(fundData)
   });
-  return await res.json();
+  return assertApiSuccess(res, 'Failed to update fund');
 }
 
 export async function apiDeleteFund(id) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/funds/${id}`, {
-    method: 'DELETE',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  return await res.json();
+  const res = await request(`/funds/${id}`, { method: 'DELETE' });
+  return assertApiSuccess(res, 'Failed to delete fund');
 }
 
 export async function apiGetDonations() {
-  const token = getAdminToken();
   const txns = [];
 
-  // 1. Fetch real platform transactions (Membership fees & payments from Railway)
+  // 1. Fetch real platform transactions (Membership fees & payments)
   try {
-    const txnData = await request('/payments/admin-transactions', {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-    });
-    if (txnData && Array.isArray(txnData.data) && txnData.data.length > 0) {
+    const txnData = await request('/payments/admin-transactions');
+    if (txnData && Array.isArray(txnData.data)) {
       txnData.data.forEach(d => {
         txns.push({
           id: d.transaction_id || `TXN_${d.id}`,
@@ -584,7 +345,7 @@ export async function apiGetDonations() {
           orderId: d.razorpay_order_id || 'N/A',
           paymentId: d.razorpay_payment_id || 'N/A',
           status: d.status,
-          date: d.created_at ? new Date(d.created_at).toLocaleString() : 'Recent'
+          date: d.created_at ? new Date(d.created_at).toLocaleString() : '—'
         });
       });
     }
@@ -594,11 +355,8 @@ export async function apiGetDonations() {
 
   // 2. Also fetch from /donations
   try {
-    const data = await request('/donations', {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-    });
-
-    if (data && data.data && data.data.length > 0) {
+    const data = await request('/donations');
+    if (data && Array.isArray(data.data)) {
       data.data.forEach(d => {
         txns.push({
           id: d.donation_id || `DON_${d.id}`,
@@ -611,23 +369,19 @@ export async function apiGetDonations() {
           orderId: d.razorpay_order_id || 'N/A',
           paymentId: d.razorpay_payment_id || 'N/A',
           status: d.status,
-          date: d.created_at ? new Date(d.created_at).toLocaleString() : 'Recent'
+          date: d.created_at ? new Date(d.created_at).toLocaleString() : '—'
         });
       });
     }
   } catch (_) {}
 
-  if (txns.length > 0) {
-    return txns;
-  }
-
-  return MOCK_DONATIONS;
+  return txns;
 }
 
 /* 6. LIVE STREAMS MODULE */
 export async function apiGetLiveStreams() {
   const data = await request('/live-streams');
-  if (data && data.data) {
+  if (data && Array.isArray(data.data)) {
     return data.data;
   }
   return [];
@@ -635,35 +389,28 @@ export async function apiGetLiveStreams() {
 
 export async function apiGetActiveLiveStreams() {
   const data = await request('/live-streams/active');
-  if (data && data.data) {
+  if (data && Array.isArray(data.data)) {
     return data.data;
   }
   return [];
 }
 
 export async function apiStartLiveStream({ title, description }) {
-  const token = getAdminToken();
   const data = await request('/live-streams/start', {
     method: 'POST',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
     body: JSON.stringify({ title, description }),
   });
-  if (!data || !data.data || (data.status && data.status >= 400)) {
-    throw new Error(data?.message || 'Unable to start live stream on server.');
-  }
+  assertApiSuccess(data, 'Unable to start live stream on server.');
   return data.data;
 }
 
 export async function apiGetZegoToken({ live_id, user_id, role = 'host' }) {
-  const token = getAdminToken();
   const qs = new URLSearchParams({
     live_id: String(live_id || ''),
     user_id: String(user_id || ''),
     role: String(role || 'host'),
   }).toString();
-  const data = await request(`/live-streams/token?${qs}`, {
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-  });
+  const data = await request(`/live-streams/token?${qs}`);
   if (!data || !data.data || !data.data.token) {
     throw new Error(data?.message || 'Unable to obtain ZEGOCLOUD token from server.');
   }
@@ -671,33 +418,23 @@ export async function apiGetZegoToken({ live_id, user_id, role = 'host' }) {
 }
 
 export async function apiEndLiveStream(streamId) {
-  const token = getAdminToken();
   const data = await request(`/live-streams/${streamId}/end`, {
     method: 'POST',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
   });
-  return data;
+  return assertApiSuccess(data, 'Unable to end live stream.');
 }
 
 /* 7. PUSH NOTIFICATIONS MODULE */
 export async function apiSendNotification(notificationData) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/notifications/broadcast`, {
+  const res = await request('/notifications/broadcast', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-    },
     body: JSON.stringify(notificationData)
   });
-  return await res.json();
+  return assertApiSuccess(res, 'Failed to broadcast notification');
 }
 
 export async function apiGetNotifications() {
-  const token = getAdminToken();
-  const data = await request('/notifications/all', {
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
+  const data = await request('/notifications/all');
 
   if (data && data.data) {
     const rawList = Array.isArray(data.data.notifications) ? data.data.notifications : (Array.isArray(data.data) ? data.data : []);
@@ -710,7 +447,7 @@ export async function apiGetNotifications() {
       target: n.type || 'BROADCAST',
       is_read: n.is_read !== undefined ? Boolean(n.is_read) : false,
       recipient: n.user ? n.user.name : (n.user_id ? `User #${n.user_id}` : 'All Members'),
-      created_at: n.created_at ? new Date(n.created_at).toLocaleString() : 'Recent'
+      created_at: n.created_at ? new Date(n.created_at).toLocaleString() : '—'
     }));
 
     return { notifications: list, unreadCount };
@@ -720,38 +457,23 @@ export async function apiGetNotifications() {
 }
 
 export async function apiToggleNotificationRead(id) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/notifications/${id}/toggle-read`, {
-    method: 'PATCH',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  return await res.json();
+  const res = await request(`/notifications/${id}/toggle-read`, { method: 'PATCH' });
+  return assertApiSuccess(res, 'Failed to update notification status');
 }
 
 export async function apiMarkAllNotificationsRead() {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/notifications/admin-read-all`, {
-    method: 'PATCH',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  return await res.json();
+  const res = await request('/notifications/admin-read-all', { method: 'PATCH' });
+  return assertApiSuccess(res, 'Failed to mark notifications as read');
 }
 
 export async function apiDeleteNotification(id) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/notifications/${id}`, {
-    method: 'DELETE',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  return await res.json();
+  const res = await request(`/notifications/${id}`, { method: 'DELETE' });
+  return assertApiSuccess(res, 'Failed to delete notification');
 }
 
 /* 8. WEBSITE ENQUIRIES & JOIN APPLICATIONS MODULE */
 export async function apiGetEnquiries() {
-  const token = getAdminToken();
-  const data = await request('/enquiries', {
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
+  const data = await request('/enquiries');
   if (data && Array.isArray(data.data)) {
     return data.data;
   }
@@ -759,57 +481,22 @@ export async function apiGetEnquiries() {
 }
 
 export async function apiDeleteEnquiry(id) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/enquiries/${id}`, {
-    method: 'DELETE',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  return await res.json();
+  const res = await request(`/enquiries/${id}`, { method: 'DELETE' });
+  return assertApiSuccess(res, 'Failed to delete enquiry');
 }
 
 export async function apiGetJoinRequests() {
-  const token = getAdminToken();
-  const data = await request('/enquiries/join-requests', {
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
+  const data = await request('/enquiries/join-requests');
   if (data && Array.isArray(data.data)) {
     return data.data;
   }
-  return [
-    {
-      id: 201,
-      name: 'Anish Sharma',
-      phone: '+91 9876543210',
-      email: 'anish.sharma@example.com',
-      plan: 'Gold Membership Plan',
-      state: 'Delhi NCR',
-      district: 'South Delhi',
-      status: 'PENDING',
-      created_at: new Date(Date.now() - 3600000 * 3).toISOString(),
-    },
-    {
-      id: 202,
-      name: 'Kavitha Raman',
-      phone: '+91 9812345678',
-      email: 'kavitha.r@example.com',
-      plan: 'Silver Membership Plan',
-      state: 'Tamil Nadu',
-      district: 'Chennai',
-      status: 'CONTACTED',
-      created_at: new Date(Date.now() - 3600000 * 18).toISOString(),
-    }
-  ];
+  return [];
 }
 
 export async function apiDeleteJoinRequest(id) {
-  const token = getAdminToken();
-  const res = await fetch(`${API_BASE_URL}/enquiries/join-requests/${id}`, {
-    method: 'DELETE',
-    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-  });
-  return await res.json();
+  const res = await request(`/enquiries/join-requests/${id}`, { method: 'DELETE' });
+  return assertApiSuccess(res, 'Failed to delete join request');
 }
-
 
 /* 9. CLOUDINARY FILE UPLOAD API */
 export async function apiUploadMediaFile(fileOrDataUrl, folder = 'pppi_uploads') {
@@ -825,7 +512,7 @@ export async function apiUploadMediaFile(fileOrDataUrl, folder = 'pppi_uploads')
       let res;
       if (typeof fileOrDataUrl === 'string') {
         if (fileOrDataUrl.startsWith('http://') || fileOrDataUrl.startsWith('https://')) {
-          return fileOrDataUrl; // Already a remote URL
+          return fileOrDataUrl;
         }
         res = await fetch(`${base}/upload`, {
           method: 'POST',
@@ -877,7 +564,7 @@ export function getAuthHeaders() {
 
 export async function apiGetManifesto() {
   const data = await request('/manifesto');
-  return (data && data.data) || [];
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiCreateManifesto(payload) {
@@ -885,26 +572,19 @@ export async function apiCreateManifesto(payload) {
     method: 'POST',
     body: JSON.stringify(payload)
   });
-  if (!data || data.status >= 300) {
-    throw new Error((data && data.message) || 'Failed to create manifesto topic');
-  }
+  assertApiSuccess(data, 'Failed to create manifesto topic');
   return data.data;
 }
 
 export async function apiDeleteManifesto(id) {
-  const data = await request(`/manifesto/${id}`, {
-    method: 'DELETE'
-  });
-  if (!data || (data.status && data.status >= 300)) {
-    throw new Error((data && data.message) || 'Failed to delete manifesto topic');
-  }
-  return data;
+  const data = await request(`/manifesto/${id}`, { method: 'DELETE' });
+  return assertApiSuccess(data, 'Failed to delete manifesto topic');
 }
 
 /* 11. GALLERY CMS API */
 export async function apiGetGallery() {
   const data = await request('/gallery');
-  return (data && data.data) || [];
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiCreateGallery(payload) {
@@ -912,135 +592,57 @@ export async function apiCreateGallery(payload) {
     method: 'POST',
     body: JSON.stringify(payload)
   });
-  if (!data || data.status >= 300) {
-    throw new Error((data && data.message) || 'Failed to create gallery item');
-  }
+  assertApiSuccess(data, 'Failed to create gallery item');
   return data.data;
 }
 
 export async function apiDeleteGallery(id) {
-  const data = await request(`/gallery/${id}`, {
-    method: 'DELETE'
-  });
-  if (!data || (data.status && data.status >= 300)) {
-    throw new Error((data && data.message) || 'Failed to delete gallery item');
-  }
-  return data;
+  const data = await request(`/gallery/${id}`, { method: 'DELETE' });
+  return assertApiSuccess(data, 'Failed to delete gallery item');
 }
 
 /* 12. SYSTEM SETTINGS & MAINTENANCE API */
 export async function apiGetSettings() {
-  try {
-    const token = getAdminToken();
-    const res = await fetch(`${API_BASE_URL}/settings`, {
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-      }
-    });
-    const data = await res.json();
-    if (data && data.data) {
-      localStorage.setItem('pppi_maintenance_settings', JSON.stringify(data.data));
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetSettings fallback to local cache:', err.message);
-  }
-
-  const cached = localStorage.getItem('pppi_maintenance_settings');
-  if (cached) {
-    try { return JSON.parse(cached); } catch (e) {}
+  const data = await request('/settings');
+  if (data && data.data) {
+    return data.data;
   }
   return {
     maintenance_mode: false,
-    maintenance_message: 'Currently Website & Mobile App Under Development',
-    maintenance_subtext: 'We are enhancing our digital governance platform to deliver an unprecedented political membership experience.',
+    maintenance_message: '',
+    maintenance_subtext: '',
     contact_helpline: '+91 7259798393',
     contact_email: 'bpasha46@gmail.com'
   };
 }
 
 export async function apiToggleMaintenance(maintenanceMode, customMessage, customSubtext) {
-  const token = getAdminToken();
   const payload = {
     maintenance_mode: Boolean(maintenanceMode),
     maintenance_message: customMessage || 'Currently Website & Mobile App Under Development',
     maintenance_subtext: customSubtext || ''
   };
-
-  try {
-    const res = await fetch(`${API_BASE_URL}/settings/maintenance`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data && data.data) {
-      localStorage.setItem('pppi_maintenance_settings', JSON.stringify(data.data));
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiToggleMaintenance remote failed, saving locally:', err.message);
-  }
-
-  const result = {
-    maintenance_mode: Boolean(maintenanceMode),
-    maintenance_message: payload.maintenance_message,
-    maintenance_subtext: payload.maintenance_subtext,
-    updated_at: new Date().toISOString()
-  };
-  localStorage.setItem('pppi_maintenance_settings', JSON.stringify(result));
-  return result;
+  const data = await request('/settings/maintenance', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  assertApiSuccess(data, 'Failed to update maintenance settings');
+  return data.data;
 }
 
 export async function apiUpdateSettings(payload) {
-  const token = getAdminToken();
-  try {
-    const res = await fetch(`${API_BASE_URL}/settings`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data && data.data) {
-      localStorage.setItem('pppi_maintenance_settings', JSON.stringify(data.data));
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiUpdateSettings remote failed, saving locally:', err.message);
-  }
-
-  const result = { ...payload, updated_at: new Date().toISOString() };
-  localStorage.setItem('pppi_maintenance_settings', JSON.stringify(result));
-  return result;
+  const data = await request('/settings', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  assertApiSuccess(data, 'Failed to save system settings');
+  return data.data;
 }
 
-/* ==========================================================================
-   14. NEWSLETTER & FOUNDER PRESS MEET API (100% Live DB Sync)
-   ========================================================================== */
-if (typeof window !== 'undefined') {
-  try { localStorage.removeItem('pppi_newsletters_data'); } catch (e) {}
-}
-
+/* 13. NEWSLETTER & FOUNDER PRESS MEET API */
 export async function apiGetNewsletters() {
-  try {
-    const data = await request('/newsletters');
-    if (data && Array.isArray(data.data)) {
-      return data.data;
-    }
-  } catch (err) {
-    console.error('apiGetNewsletters remote fetch error:', err.message);
-  }
-  return [];
+  const data = await request('/newsletters');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiCreateNewsletter(payload) {
@@ -1048,10 +650,8 @@ export async function apiCreateNewsletter(payload) {
     method: 'POST',
     body: JSON.stringify(payload)
   });
-  if (data && data.data) {
-    return data.data;
-  }
-  throw new Error((data && data.message) || 'Failed to publish news letter to live database.');
+  assertApiSuccess(data, 'Failed to publish news letter to live database.');
+  return data.data;
 }
 
 export async function apiUpdateNewsletter(id, payload) {
@@ -1059,740 +659,274 @@ export async function apiUpdateNewsletter(id, payload) {
     method: 'PUT',
     body: JSON.stringify(payload)
   });
-  if (data && data.data) {
-    return data.data;
-  }
-  throw new Error((data && data.message) || 'Failed to update news letter in live database.');
+  assertApiSuccess(data, 'Failed to update news letter in live database.');
+  return data.data;
 }
 
 export async function apiDeleteNewsletter(id) {
   const data = await request(`/newsletters/${id}`, { method: 'DELETE' });
-  return data;
+  return assertApiSuccess(data, 'Failed to delete news letter');
 }
 
-/* ==========================================================================
-   PUBLICITIES & POSTERS API
-   ========================================================================== */
-const LOCAL_PUBLICITIES_KEY = 'pppi_admin_publicities_cache';
-
-const DEFAULT_PUBLICITIES = [
-  {
-    id: 1,
-    title: 'Official PPPI National Flag & Symbol Proclamation Poster',
-    description: 'High-resolution official election campaign poster featuring Founder President Mr. B S Vahid Pasha, Party Flag (Red, White, Green), and the Pineapple symbol. Optimized for 12x18 and 18x24 wall printing.',
-    media_type: 'image',
-    media_url: '/images/banner.jpg',
-    orientation: 'portrait',
-    category: 'Campaign Poster',
-    download_count: 342,
-    status: true,
-    created_at: new Date('2026-09-02T10:00:00Z').toISOString()
-  },
-  {
-    id: 2,
-    title: 'Kisan Kranti & Agriculture Revolution Flex Banner',
-    description: 'Wide-format high-res flex banner announcing 100% farmer loan waiver and 1.5x MSP guarantee. Designed for stage backdrops and street flex hoardings.',
-    media_type: 'image',
-    media_url: '/images/banner.jpg',
-    orientation: 'landscape',
-    category: 'Flex Banner',
-    download_count: 512,
-    status: true,
-    created_at: new Date('2026-09-05T14:30:00Z').toISOString()
-  },
-  {
-    id: 3,
-    title: 'Sacred Preamble Proclamation Wall Poster',
-    description: 'Official portrait poster displaying the Sacred Preamble of Pasha People Party of India for distribution across taluks, public offices, and volunteer homes.',
-    media_type: 'image',
-    media_url: '/images/founder.jpg',
-    orientation: 'portrait',
-    category: 'Campaign Poster',
-    download_count: 289,
-    status: true,
-    created_at: new Date('2026-09-08T11:00:00Z').toISOString()
-  },
-  {
-    id: 4,
-    title: 'Dalasanur National Convention Official Video Reel',
-    description: 'Dynamic publicity video highlighting the mass turnout, address by Founder President Mr. B S Vahid Pasha, and the Pineapple election emblem launch.',
-    media_type: 'video',
-    media_url: '/images/banner.jpg',
-    orientation: 'portrait',
-    category: 'Videos & Reels',
-    download_count: 678,
-    status: true,
-    created_at: new Date('2026-09-10T09:15:00Z').toISOString()
-  }
-];
-
+/* 14. PUBLICITIES & POSTERS API */
 export async function apiGetPublicities() {
-  try {
-    const data = await request('/publicities');
-    if (data && Array.isArray(data.data) && data.data.length > 0) {
-      localStorage.setItem(LOCAL_PUBLICITIES_KEY, JSON.stringify(data.data));
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetPublicities remote fetch error, using local/fallback:', err.message);
-  }
-  const cached = localStorage.getItem(LOCAL_PUBLICITIES_KEY);
-  if (cached) {
-    try { return JSON.parse(cached); } catch (e) {}
-  }
-  return DEFAULT_PUBLICITIES;
+  const data = await request('/publicities');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiCreatePublicity(payload) {
-  let createdItem = null;
-  try {
-    const data = await request('/publicities', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    if (data && data.data) {
-      createdItem = data.data;
-    }
-  } catch (err) {
-    console.warn('apiCreatePublicity remote error, creating locally:', err.message);
-  }
-  if (!createdItem) {
-    createdItem = {
-      id: Date.now(),
-      title: payload.title,
-      description: payload.description,
-      media_type: payload.media_type || 'image',
-      media_url: payload.media_url || '/images/banner.jpg',
-      orientation: payload.orientation || 'portrait',
-      category: payload.category || 'Campaign Poster',
-      download_count: 0,
-      status: true,
-      created_at: new Date().toISOString()
-    };
-  }
-  const current = await apiGetPublicities();
-  const updated = [createdItem, ...current.filter(x => x.id !== createdItem.id)];
-  localStorage.setItem(LOCAL_PUBLICITIES_KEY, JSON.stringify(updated));
-  return createdItem;
+  const data = await request('/publicities', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  assertApiSuccess(data, 'Failed to create publicity asset');
+  return data.data;
 }
 
 export async function apiDeletePublicity(id) {
-  try {
-    await request(`/publicities/${id}`, { method: 'DELETE' });
-  } catch (err) {
-    console.warn('apiDeletePublicity remote error, deleting locally:', err.message);
-  }
-  const current = await apiGetPublicities();
-  const updated = current.filter(item => String(item.id) !== String(id));
-  localStorage.setItem(LOCAL_PUBLICITIES_KEY, JSON.stringify(updated));
+  const data = await request(`/publicities/${id}`, { method: 'DELETE' });
+  assertApiSuccess(data, 'Failed to delete publicity asset');
   return { success: true, id };
 }
 
-/* ==========================================================================
-   PUBLIC COMPLAINTS & GRIEVANCE CELL API
-   ========================================================================== */
-const LOCAL_COMPLAINTS_KEY = 'pppi_admin_complaints_cache';
-
-const DEFAULT_COMPLAINTS = [
-  {
-    id: 1,
-    complaint_no: 'PPPI-CMP-894102-4521',
-    complainer_name: 'Rajeshwari S. Gowda',
-    father_or_spouse: 'Late Shankarappa Gowda',
-    phone: '9845123456',
-    alternate_phone: '9845123457',
-    email: 'rajeshwari.gowda@gmail.com',
-    gender: 'Female',
-    age: 44,
-    aadhaar_no: '5421-8932-1145',
-    pan_no: 'BQJPG4582K',
-    address: 'Survey No. 42/1, Dalasanur Cross Road, Kolar Rural',
-    state: 'Karnataka',
-    district: 'Kolar',
-    taluk: 'Srinivaspur',
-    pincode: '563126',
-    is_victim: true,
-    victim_name: null,
-    victim_contact: null,
-    victim_relation: null,
-    victim_address: null,
-    category: 'Land Grabbing & Property Encroachment',
-    incident_date: new Date('2026-09-08T09:30:00Z').toISOString(),
-    incident_location: 'Dalasanur Survey No. 42/1, Near Old Gram Panchayat Office',
-    accused_details: 'Local Real Estate Syndicate & Revenue Inspector S. Manjunath',
-    description: 'Our ancestral agricultural land measuring 2.4 acres was illegally fenced and forged documents were registered by local land grabbers with corrupt revenue officials. Despite repeated petitions to the Tahsildar office, no inspection was conducted and we are receiving continuous threats to vacate our farmland.',
-    selfie_url: '/images/founder.jpg',
-    evidence_urls: '/images/banner.jpg',
-    latitude: 13.2678,
-    longitude: 78.2043,
-    gps_address: 'Dalasanur, Srinivaspur Taluk, Kolar District, Karnataka 563126',
-    status: 'UNDER_REVIEW',
-    priority: 'HIGH',
-    admin_notes: 'Initial legal review completed. Advocate team dispatched notice to Assistant Commissioner Kolar Sub-division for spot inspection.',
-    action_taken_by: 'Adv. S. Ramanathan (PPPI Legal Action Cell)',
-    created_at: new Date('2026-09-09T10:15:00Z').toISOString()
-  },
-  {
-    id: 2,
-    complaint_no: 'PPPI-CMP-781423-6319',
-    complainer_name: 'Mohammed Farooq Khan',
-    father_or_spouse: 'Abdul Wahab Khan',
-    phone: '7259798393',
-    alternate_phone: '9448112233',
-    email: 'farooq.k@yahoo.com',
-    gender: 'Male',
-    age: 38,
-    aadhaar_no: '8874-2319-5561',
-    pan_no: 'AFKPK7712M',
-    address: '#14/B, Market Road, Near Town Police Station',
-    state: 'Karnataka',
-    district: 'Chikkaballapur',
-    taluk: 'Chintamani',
-    pincode: '563125',
-    is_victim: false,
-    victim_name: 'Zubair Khan (Son)',
-    victim_contact: '9448112233',
-    victim_relation: 'Son',
-    victim_address: '#14/B, Market Road, Chintamani',
-    category: 'Corruption & Bribery in Public Office',
-    incident_date: new Date('2026-09-10T11:00:00Z').toISOString(),
-    incident_location: 'Town Municipal Council Office, 2nd Floor, Room 14',
-    accused_details: 'Assistant Town Planning Officer & Municipal Broker',
-    description: 'Demand of ₹75,000 cash bribe for issuing building completion certificate and khata transfer for our small residential shop. Officer refused to receive the official application without prior cash payment.',
-    selfie_url: '/images/banner.jpg',
-    evidence_urls: '/images/banner.jpg',
-    latitude: 13.4012,
-    longitude: 78.0567,
-    gps_address: 'Chintamani Town Municipal Council, Chikkaballapur District',
-    status: 'ACTION_TAKEN',
-    priority: 'URGENT',
-    admin_notes: 'Lokayukta complaint drafted and submitted. Party taluk committee staging public demonstration outside TMC office.',
-    action_taken_by: 'Kolar-Chikkaballapur District Convener',
-    created_at: new Date('2026-09-11T12:00:00Z').toISOString()
-  }
-];
-
+/* 15. PUBLIC COMPLAINTS & GRIEVANCE CELL API */
 export async function apiGetComplaints() {
-  try {
-    const data = await request('/complaints');
-    if (data && Array.isArray(data.data) && data.data.length > 0) {
-      localStorage.setItem(LOCAL_COMPLAINTS_KEY, JSON.stringify(data.data));
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetComplaints remote fetch error, using local/fallback:', err.message);
-  }
-  const cached = localStorage.getItem(LOCAL_COMPLAINTS_KEY);
-  if (cached) {
-    try { return JSON.parse(cached); } catch (e) {}
-  }
-  return DEFAULT_COMPLAINTS;
+  const data = await request('/complaints');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiGetComplaintById(id) {
-  try {
-    const data = await request(`/complaints/${id}`);
-    if (data && data.data) return data.data;
-  } catch (err) {
-    console.warn('apiGetComplaintById remote error:', err.message);
-  }
-  const all = await apiGetComplaints();
-  return all.find(c => String(c.id) === String(id) || c.complaint_no === id) || null;
+  const data = await request(`/complaints/${id}`);
+  return (data && data.data) ? data.data : null;
 }
 
 export async function apiUpdateComplaint(id, payload) {
-  try {
-    const data = await request(`/complaints/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    if (data && data.data) return data.data;
-  } catch (err) {
-    console.warn('apiUpdateComplaint remote error, updating locally:', err.message);
-  }
-  const all = await apiGetComplaints();
-  const updated = all.map(c => {
-    if (String(c.id) === String(id) || c.complaint_no === id) {
-      return { ...c, ...payload, updated_at: new Date().toISOString() };
-    }
-    return c;
+  const data = await request(`/complaints/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
   });
-  localStorage.setItem(LOCAL_COMPLAINTS_KEY, JSON.stringify(updated));
-  return updated.find(c => String(c.id) === String(id) || c.complaint_no === id);
+  assertApiSuccess(data, 'Failed to update complaint status');
+  return data.data;
 }
 
 export async function apiDeleteComplaint(id) {
-  try {
-    await request(`/complaints/${id}`, { method: 'DELETE' });
-  } catch (err) {
-    console.warn('apiDeleteComplaint remote error, deleting locally:', err.message);
-  }
-  const all = await apiGetComplaints();
-  const updated = all.filter(c => String(c.id) !== String(id) && c.complaint_no !== id);
-  localStorage.setItem(LOCAL_COMPLAINTS_KEY, JSON.stringify(updated));
+  const data = await request(`/complaints/${id}`, { method: 'DELETE' });
+  assertApiSuccess(data, 'Failed to delete complaint');
   return { success: true, id };
 }
 
-/* ==========================================================================
-   Jobs & Employment Recruitment API Layer
-   ========================================================================== */
-const LOCAL_JOBS_KEY = 'pppi_local_jobs';
-const LOCAL_APPLICATIONS_KEY = 'pppi_local_applications';
-
+/* 16. JOBS & EMPLOYMENT RECRUITMENT API LAYER */
 export async function apiGetJobs(params = {}) {
-  try {
-    const query = new URLSearchParams(params).toString();
-    const data = await request(`/jobs${query ? `?${query}` : ''}`);
-    if (data && (data.data || Array.isArray(data))) {
-      const list = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);
-      if (list.length > 0) {
-        localStorage.setItem(LOCAL_JOBS_KEY, JSON.stringify(list));
-        return list;
-      }
-    }
-  } catch (err) {
-    console.warn('apiGetJobs remote fetch notice (using cache/defaults):', err.message);
+  const query = new URLSearchParams(params).toString();
+  const data = await request(`/jobs${query ? `?${query}` : ''}`);
+  if (data && Array.isArray(data.data)) {
+    return data.data;
   }
-
-  const cached = localStorage.getItem(LOCAL_JOBS_KEY);
-  if (cached) {
-    try {
-      const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch (e) {}
-  }
-
   return [];
 }
 
 export async function apiGetJobById(id) {
-  try {
-    const data = await request(`/jobs/${id}`);
-    if (data && data.data) return data.data;
-  } catch (err) {
-    console.warn('apiGetJobById remote error:', err.message);
-  }
-  const all = await apiGetJobs();
-  return all.find(j => String(j.id) === String(id)) || null;
+  const data = await request(`/jobs/${id}`);
+  return (data && data.data) ? data.data : null;
 }
 
 export async function apiCreateJob(payload) {
-  try {
-    const data = await request('/jobs', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    if (data && data.data) {
-      const all = await apiGetJobs();
-      all.unshift(data.data);
-      localStorage.setItem(LOCAL_JOBS_KEY, JSON.stringify(all));
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiCreateJob remote error, creating locally:', err.message);
-  }
-
-  const newJob = {
-    id: Date.now(),
-    ...payload,
-    applications_count: 0,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  };
-  const all = await apiGetJobs();
-  all.unshift(newJob);
-  localStorage.setItem(LOCAL_JOBS_KEY, JSON.stringify(all));
-  return newJob;
+  const data = await request('/jobs', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  assertApiSuccess(data, 'Failed to create job vacancy');
+  return data.data;
 }
 
 export async function apiUpdateJob(id, payload) {
-  try {
-    const data = await request(`/jobs/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    if (data && data.data) return data.data;
-  } catch (err) {
-    console.warn('apiUpdateJob remote error, updating locally:', err.message);
-  }
-
-  const all = await apiGetJobs();
-  const updated = all.map(j => {
-    if (String(j.id) === String(id)) {
-      return { ...j, ...payload, updated_at: new Date().toISOString() };
-    }
-    return j;
+  const data = await request(`/jobs/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
   });
-  localStorage.setItem(LOCAL_JOBS_KEY, JSON.stringify(updated));
-  return updated.find(j => String(j.id) === String(id));
+  assertApiSuccess(data, 'Failed to update job vacancy');
+  return data.data;
 }
 
 export async function apiDeleteJob(id) {
-  try {
-    await request(`/jobs/${id}`, { method: 'DELETE' });
-  } catch (err) {
-    console.warn('apiDeleteJob remote error, deleting locally:', err.message);
-  }
-  const all = await apiGetJobs();
-  const updated = all.filter(j => String(j.id) !== String(id));
-  localStorage.setItem(LOCAL_JOBS_KEY, JSON.stringify(updated));
+  const data = await request(`/jobs/${id}`, { method: 'DELETE' });
+  assertApiSuccess(data, 'Failed to delete job vacancy');
   return { success: true, id };
 }
 
 export async function apiGetJobApplications(params = {}) {
-  try {
-    const query = new URLSearchParams(params).toString();
-    const data = await request(`/jobs/applications${query ? `?${query}` : ''}`);
-    if (data && (data.data || Array.isArray(data))) {
-      const list = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);
-      if (list.length > 0) {
-        localStorage.setItem(LOCAL_APPLICATIONS_KEY, JSON.stringify(list));
-        return list;
-      }
-    }
-  } catch (err) {
-    console.warn('apiGetJobApplications remote fetch notice:', err.message);
+  const query = new URLSearchParams(params).toString();
+  const data = await request(`/jobs/applications${query ? `?${query}` : ''}`);
+  if (data && Array.isArray(data.data)) {
+    return data.data;
   }
-
-  const cached = localStorage.getItem(LOCAL_APPLICATIONS_KEY);
-  if (cached) {
-    try {
-      const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch (e) {}
-  }
-
   return [];
 }
 
 export async function apiUpdateJobApplication(id, payload) {
-  try {
-    const data = await request(`/jobs/applications/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    if (data && data.data) return data.data;
-  } catch (err) {
-    console.warn('apiUpdateJobApplication remote error, updating locally:', err.message);
-  }
-
-  const all = await apiGetJobApplications();
-  const updated = all.map(a => {
-    if (String(a.id) === String(id)) {
-      return { ...a, ...payload, updated_at: new Date().toISOString() };
-    }
-    return a;
+  const data = await request(`/jobs/applications/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
   });
-  localStorage.setItem(LOCAL_APPLICATIONS_KEY, JSON.stringify(updated));
-  return updated.find(a => String(a.id) === String(id));
+  assertApiSuccess(data, 'Failed to update application');
+  return data.data;
 }
 
-/* ==========================================================================
-   Agriculture & Farmers Community Forum APIs
-   ========================================================================== */
+/* 17. AGRICULTURE & FARMERS COMMUNITY FORUM APIs */
 export async function apiGetAgriQuestions() {
-  try {
-    const data = await request('/agriculture/questions');
-    if (data && data.data && Array.isArray(data.data)) {
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetAgriQuestions remote fetch notice:', err.message);
-  }
-  return [];
+  const data = await request('/agriculture/questions');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiDeleteAgriQuestion(questionId) {
-  try {
-    const res = await request(`/agriculture/questions/${questionId}`, {
-      method: 'DELETE'
-    });
-    return res && res.status === 200;
-  } catch (err) {
-    console.error('apiDeleteAgriQuestion error:', err.message);
-    return false;
-  }
+  const res = await request(`/agriculture/questions/${questionId}`, { method: 'DELETE' });
+  return Boolean(res && res.status === 200);
 }
 
 export async function apiDeleteAgriAnswer(answerId) {
-  try {
-    const res = await request(`/agriculture/answers/${answerId}`, {
-      method: 'DELETE'
-    });
-    return res && res.status === 200;
-  } catch (err) {
-    console.error('apiDeleteAgriAnswer error:', err.message);
-    return false;
-  }
+  const res = await request(`/agriculture/answers/${answerId}`, { method: 'DELETE' });
+  return Boolean(res && res.status === 200);
 }
 
-/* ==========================================================================
-   Law & Judiciary (Pending Court Cases) APIs
-   ========================================================================== */
+/* 18. LAW & JUDICIARY APIs */
 export async function apiGetLegalCases() {
-  try {
-    const data = await request('/law/cases');
-    if (data && data.data && Array.isArray(data.data)) {
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetLegalCases remote fetch notice:', err.message);
-  }
-  return [];
+  const data = await request('/law/cases');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiUpdateLegalCase(caseId, payload) {
-  try {
-    const res = await request(`/law/cases/${caseId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiUpdateLegalCase error:', err.message);
-    return false;
-  }
+  const res = await request(`/law/cases/${caseId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+  return Boolean(res && (res.status === 200 || res.success));
 }
 
 export async function apiDeleteLegalCase(caseId) {
-  try {
-    const res = await request(`/law/cases/${caseId}`, {
-      method: 'DELETE'
-    });
-    return res && res.status === 200;
-  } catch (err) {
-    console.error('apiDeleteLegalCase error:', err.message);
-    return false;
-  }
+  const res = await request(`/law/cases/${caseId}`, { method: 'DELETE' });
+  return Boolean(res && res.status === 200);
 }
 
-/* ==========================================================================
-   Marriages Support & Social Harmony APIs
-   ========================================================================== */
+/* 19. MARRIAGES SUPPORT & SOCIAL HARMONY APIs */
 export async function apiGetMarriageApplications() {
-  try {
-    const data = await request('/marriages/applications');
-    if (data && data.data && Array.isArray(data.data)) {
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetMarriageApplications remote fetch notice:', err.message);
-  }
-  return [];
+  const data = await request('/marriages/applications');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiUpdateMarriageApplication(appId, payload) {
-  try {
-    const res = await request(`/marriages/applications/${appId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiUpdateMarriageApplication error:', err.message);
-    return false;
-  }
+  const res = await request(`/marriages/applications/${appId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+  return Boolean(res && (res.status === 200 || res.success));
 }
 
 export async function apiDeleteMarriageApplication(appId) {
-  try {
-    const res = await request(`/marriages/applications/${appId}`, {
-      method: 'DELETE'
-    });
-    return res && res.status === 200;
-  } catch (err) {
-    console.error('apiDeleteMarriageApplication error:', err.message);
-    return false;
-  }
+  const res = await request(`/marriages/applications/${appId}`, { method: 'DELETE' });
+  return Boolean(res && res.status === 200);
 }
 
-/* ==========================================================================
-   PPPI 24/7 Rapid Emergency Response & Petition APIs
-   ========================================================================== */
+/* 20. RAPID EMERGENCY RESPONSE & PETITION APIs */
 export async function apiGetEmergencyAlerts() {
-  try {
-    const data = await request('/emergencies/alerts');
-    if (data && data.data && Array.isArray(data.data)) {
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetEmergencyAlerts remote fetch notice:', err.message);
-  }
-  return [];
+  const data = await request('/emergencies/alerts');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiGetEmergencyPoll() {
-  try {
-    const data = await request('/emergencies/poll');
-    return data;
-  } catch (err) {
-    return null;
-  }
+  return await request('/emergencies/poll');
 }
 
 export async function apiUpdateEmergencyAlert(alertId, payload) {
-  try {
-    const res = await request(`/emergencies/alerts/${alertId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiUpdateEmergencyAlert error:', err.message);
-    return false;
-  }
+  const res = await request(`/emergencies/alerts/${alertId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+  return Boolean(res && (res.status === 200 || res.success));
 }
 
 export async function apiFileEmergencyPetition(alertId, payload) {
-  try {
-    const res = await request(`/emergencies/alerts/${alertId}/petition`, {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiFileEmergencyPetition error:', err.message);
-    return false;
-  }
+  const res = await request(`/emergencies/alerts/${alertId}/petition`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  return Boolean(res && (res.status === 200 || res.success));
 }
 
 export async function apiDeleteEmergencyAlert(alertId) {
-  try {
-    const res = await request(`/emergencies/alerts/${alertId}`, {
-      method: 'DELETE'
-    });
-    return res && res.status === 200;
-  } catch (err) {
-    console.error('apiDeleteEmergencyAlert error:', err.message);
-    return false;
-  }
+  const res = await request(`/emergencies/alerts/${alertId}`, { method: 'DELETE' });
+  return Boolean(res && res.status === 200);
 }
 
-/* ==========================================================================
-   PPPI Elections & Karnataka 224 Assembly Constituencies APIs
-   ========================================================================== */
+/* 21. ELECTIONS & CONSTITUENCIES APIs */
 export async function apiGetElections() {
-  try {
-    const data = await request('/elections');
-    if (data && data.data && Array.isArray(data.data)) {
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetElections remote fetch notice:', err.message);
-  }
-  return [];
+  const data = await request('/elections');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
 export async function apiCreateElection(payload) {
-  try {
-    const res = await request('/elections', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    return res && res.data ? res.data : res;
-  } catch (err) {
-    console.error('apiCreateElection error:', err.message);
-    throw err;
-  }
+  const res = await request('/elections', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  assertApiSuccess(res, 'Failed to create election');
+  return res.data || res;
 }
 
 export async function apiUpdateElection(electionId, payload) {
-  try {
-    const res = await request(`/elections/${electionId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiUpdateElection error:', err.message);
-    throw err;
-  }
+  const res = await request(`/elections/${electionId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+  assertApiSuccess(res, 'Failed to update election');
+  return true;
 }
 
 export async function apiDeleteElection(electionId) {
-  try {
-    const res = await request(`/elections/${electionId}`, {
-      method: 'DELETE'
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiDeleteElection error:', err.message);
-    return false;
-  }
+  const res = await request(`/elections/${electionId}`, { method: 'DELETE' });
+  return Boolean(res && (res.status === 200 || res.success));
 }
 
 export async function apiGetConstituencies(params = {}) {
-  try {
-    const qs = new URLSearchParams();
-    if (params.election_id) qs.append('election_id', params.election_id);
-    if (params.state && params.state !== 'ALL') qs.append('state', params.state);
-    if (params.district && params.district !== 'ALL') qs.append('district', params.district);
-    if (params.category && params.category !== 'ALL') qs.append('category', params.category);
-    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
-    if (params.search) qs.append('search', params.search);
-    const query = qs.toString() ? `?${qs.toString()}` : '';
-    const data = await request(`/elections/constituencies${query}`);
-    return data;
-  } catch (err) {
-    console.warn('apiGetConstituencies error:', err.message);
-    return { success: false, data: [], districts: [], states: [] };
-  }
+  const qs = new URLSearchParams();
+  if (params.election_id) qs.append('election_id', params.election_id);
+  if (params.state && params.state !== 'ALL') qs.append('state', params.state);
+  if (params.district && params.district !== 'ALL') qs.append('district', params.district);
+  if (params.category && params.category !== 'ALL') qs.append('category', params.category);
+  if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+  if (params.search) qs.append('search', params.search);
+  const query = qs.toString() ? `?${qs.toString()}` : '';
+  const data = await request(`/elections/constituencies${query}`);
+  return data || { success: false, data: [], districts: [], states: [] };
 }
 
 export async function apiAssignCandidate(constituencyId, payload) {
-  try {
-    const res = await request(`/elections/constituencies/${constituencyId}/candidate`, {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    return res;
-  } catch (err) {
-    console.error('apiAssignCandidate error:', err.message);
-    throw err;
-  }
+  const res = await request(`/elections/constituencies/${constituencyId}/candidate`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  return assertApiSuccess(res, 'Failed to assign candidate');
 }
 
 export async function apiRemoveCandidate(constituencyId) {
-  try {
-    const res = await request(`/elections/constituencies/${constituencyId}/candidate`, {
-      method: 'DELETE'
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiRemoveCandidate error:', err.message);
-    return false;
-  }
+  const res = await request(`/elections/constituencies/${constituencyId}/candidate`, { method: 'DELETE' });
+  return Boolean(res && (res.status === 200 || res.success));
 }
 
 export async function apiUpdateConstituency(constituencyId, payload) {
-  try {
-    const res = await request(`/elections/constituencies/${constituencyId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload)
-    });
-    return res && (res.status === 200 || res.success);
-  } catch (err) {
-    console.error('apiUpdateConstituency error:', err.message);
-    throw err;
-  }
+  const res = await request(`/elections/constituencies/${constituencyId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+  assertApiSuccess(res, 'Failed to update constituency');
+  return true;
 }
 
 export async function apiGetEligibleCandidates() {
-  try {
-    const data = await request('/elections/candidates/eligible-users');
-    if (data && data.data && Array.isArray(data.data)) {
-      return data.data;
-    }
-  } catch (err) {
-    console.warn('apiGetEligibleCandidates error:', err.message);
-  }
-  return [];
+  const data = await request('/elections/candidates/eligible-users');
+  return (data && Array.isArray(data.data)) ? data.data : [];
 }
 
-/* ==========================================================================
-   MARKETPLACE & SELLER PORTAL API
-   ========================================================================== */
-
+/* 22. MARKETPLACE & SELLER PORTAL API */
 export async function apiGetSellerDashboard(sellerId) {
   const query = sellerId ? `?seller_id=${sellerId}` : '';
   const res = await request(`/marketplace/seller/dashboard${query}`);
@@ -1802,13 +936,13 @@ export async function apiGetSellerDashboard(sellerId) {
 export async function apiGetSellerProducts(sellerId) {
   const query = sellerId ? `?seller_id=${sellerId}` : '';
   const res = await request(`/marketplace/seller/products${query}`);
-  return res?.data || [];
+  return Array.isArray(res?.data) ? res.data : [];
 }
 
 export async function apiGetSellerOrders(sellerId) {
   const query = sellerId ? `?seller_id=${sellerId}` : '';
   const res = await request(`/marketplace/seller/orders${query}`);
-  return res?.data || [];
+  return Array.isArray(res?.data) ? res.data : [];
 }
 
 export async function apiUpdateOrderStatus(orderId, payload) {
@@ -1816,7 +950,7 @@ export async function apiUpdateOrderStatus(orderId, payload) {
     method: 'PUT',
     body: JSON.stringify(payload)
   });
-  return res;
+  return assertApiSuccess(res, 'Failed to update order status');
 }
 
 export async function apiCreateSellerProduct(productData) {
@@ -1824,7 +958,8 @@ export async function apiCreateSellerProduct(productData) {
     method: 'POST',
     body: JSON.stringify(productData)
   });
-  return res?.data || null;
+  assertApiSuccess(res, 'Failed to create marketplace product');
+  return res.data;
 }
 
 export async function apiUpdateProductStock(productId, stockQuantity, status) {
@@ -1835,14 +970,13 @@ export async function apiUpdateProductStock(productId, stockQuantity, status) {
       status: status || (stockQuantity > 0 ? 'IN_STOCK' : 'OUT_OF_STOCK')
     })
   });
-  return res?.data || null;
+  assertApiSuccess(res, 'Failed to update product stock');
+  return res.data;
 }
 
 export async function apiDeleteSellerProduct(productId) {
-  const res = await request(`/marketplace/products/${productId}`, {
-    method: 'DELETE'
-  });
-  return res;
+  const res = await request(`/marketplace/products/${productId}`, { method: 'DELETE' });
+  return assertApiSuccess(res, 'Failed to delete marketplace product');
 }
 
 export async function apiGetSellerPayouts(sellerId) {
@@ -1856,6 +990,5 @@ export async function apiAdminTransferPayout(sellerId, payload) {
     method: 'POST',
     body: JSON.stringify(payload)
   });
-  return res;
+  return assertApiSuccess(res, 'Failed to record payout transfer');
 }
-

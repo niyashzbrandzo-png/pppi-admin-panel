@@ -2008,23 +2008,23 @@ export default function AdminViews() {
               <div id="seller-dash-bank-card" style={{ background: "var(--bg-hover)", borderRadius: "12px", padding: "16px" }}>
                 <div style={{ marginBottom: "10px" }}>
                   <span style={{ fontSize: "11px", textTransform: "uppercase", color: "var(--text-muted)", fontWeight: "600" }}>Store Name</span>
-                  <div id="seller-info-store-name" style={{ fontSize: "14px", fontWeight: "700", color: "var(--text-primary)" }}>Kolar Agro &amp; Organic Store</div>
+                  <div id="seller-info-store-name" style={{ fontSize: "14px", fontWeight: "700", color: "var(--text-primary)" }}>—</div>
                 </div>
                 <div style={{ marginBottom: "10px" }}>
                   <span style={{ fontSize: "11px", textTransform: "uppercase", color: "var(--text-muted)", fontWeight: "600" }}>Bank Name</span>
-                  <div id="seller-info-bank-name" style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary)" }}>State Bank of India</div>
+                  <div id="seller-info-bank-name" style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary)" }}>—</div>
                 </div>
                 <div style={{ marginBottom: "10px" }}>
                   <span style={{ fontSize: "11px", textTransform: "uppercase", color: "var(--text-muted)", fontWeight: "600" }}>Account Holder</span>
-                  <div id="seller-info-account-holder" style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary)" }}>Ramesh Patel</div>
+                  <div id="seller-info-account-holder" style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary)" }}>—</div>
                 </div>
                 <div style={{ marginBottom: "10px" }}>
                   <span style={{ fontSize: "11px", textTransform: "uppercase", color: "var(--text-muted)", fontWeight: "600" }}>Account Number</span>
-                  <div id="seller-info-account-no" style={{ fontSize: "14px", fontWeight: "700", fontFamily: "monospace", color: "var(--text-primary)" }}>••••••••9876</div>
+                  <div id="seller-info-account-no" style={{ fontSize: "14px", fontWeight: "700", fontFamily: "monospace", color: "var(--text-primary)" }}>—</div>
                 </div>
                 <div>
                   <span style={{ fontSize: "11px", textTransform: "uppercase", color: "var(--text-muted)", fontWeight: "600" }}>IFSC Code</span>
-                  <div id="seller-info-ifsc" style={{ fontSize: "14px", fontWeight: "700", fontFamily: "monospace", color: "#16a34a" }}>SBIN0004123</div>
+                  <div id="seller-info-ifsc" style={{ fontSize: "14px", fontWeight: "700", fontFamily: "monospace", color: "#16a34a" }}>—</div>
                 </div>
               </div>
               <p style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "12px", lineHeight: "1.4" }}>

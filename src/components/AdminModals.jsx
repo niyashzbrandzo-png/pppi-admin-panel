@@ -1086,7 +1086,7 @@ export default function AdminModals() {
             </div>
             <div className="form-group" style={{ flex: "1" }}>
               <label className="form-label" style={{ fontWeight: "700" }}>Product Image URL</label>
-              <input type="url" id="seller-prod-image" className="form-control" placeholder="https://images.unsplash.com/..." />
+              <input type="url" id="seller-prod-image" className="form-control" placeholder="https://res.cloudinary.com/... or direct image URL" />
             </div>
           </div>
           <div className="form-group" style={{ marginBottom: "20px" }}>

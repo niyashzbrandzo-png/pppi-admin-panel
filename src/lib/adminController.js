@@ -1397,11 +1397,11 @@ function renderEventsGrid() {
   appData.events.forEach(evt => {
     const card = document.createElement('div');
     card.className = 'event-card';
-    const bannerUrl = evt.banner_image || evt.banner || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80';
+    const bannerUrl = evt.banner_image || evt.banner || '';
     const regCount = evt.total_registrations !== undefined ? evt.total_registrations : 0;
 
     card.innerHTML = `
-      <img src="${bannerUrl}" class="event-banner" alt="${evt.title}" />
+      ${bannerUrl ? `<img src="${bannerUrl}" class="event-banner" alt="${evt.title}" onError="this.style.display='none'" />` : `<div class="event-banner" style="display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1e293b,#334155);color:#94a3b8;font-size:32px;"><i class="fa-solid fa-calendar-days"></i></div>`}
       <div class="event-body">
         <span class="status-pill active" style="align-self:flex-start;">
           <i class="fa-solid fa-calendar"></i> ${evt.date} • ${evt.time || '10:00 AM'}
@@ -3015,7 +3015,7 @@ function renderManifestoGrid() {
   appData.manifesto.forEach(item => {
     const card = document.createElement('div');
     card.className = 'post-admin-card';
-    const fallbackImage = item.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80';
+    const imgUrl = item.image_url || '';
     const iconClass = item.icon_name || 'fa-book-open';
 
     card.innerHTML = `
@@ -3027,7 +3027,7 @@ function renderManifestoGrid() {
           <i class="fa-solid fa-trash"></i> Delete
         </button>
       </div>
-      <img src="${fallbackImage}" class="post-card-image" alt="${item.title}" onError="this.onerror=null;this.src='https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80';" />
+      ${imgUrl ? `<img src="${imgUrl}" class="post-card-image" alt="${item.title}" onError="this.style.display='none';" />` : ''}
       <h3 style="font-size:16px; font-weight:700; color:var(--text-primary); margin-top:6px;">${item.title}</h3>
       <p style="font-size:12px; font-weight:600; color:var(--primary); margin-bottom:4px;">${item.subtitle || ''}</p>
       <p class="post-desc">${item.content || item.summary || ''}</p>
@@ -3136,7 +3136,7 @@ function renderGalleryGrid() {
           <i class="fa-solid fa-trash"></i> Delete
         </button>
       </div>
-      <img src="${item.image_url}" class="post-card-image" alt="${item.title}" onError="this.onerror=null;this.src='https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80';" />
+      ${item.image_url ? `<img src="${item.image_url}" class="post-card-image" alt="${item.title}" onError="this.style.display='none';" />` : ''}
       <h3 style="font-size:15px; font-weight:700; color:var(--text-primary); margin-top:6px;">${item.title}</h3>
       <p class="post-desc">${item.description || ''}</p>
     `;
@@ -4397,7 +4397,7 @@ function renderEmploymentView() {
 
   // Filter jobs by employer if logged in as Employer
   const visibleJobs = (isEmployer && currentEmployerId)
-    ? appData.jobs.filter(j => String(j.employer_id) === String(currentEmployerId) || j.employer_id === 999 || j.employer_id === 1)
+    ? appData.jobs.filter(j => String(j.employer_id) === String(currentEmployerId))
     : appData.jobs;
 
   const jobIds = visibleJobs.map(j => j.id);
@@ -4769,7 +4769,7 @@ function openJobEditorModal(job = null) {
     user = JSON.parse(localStorage.getItem('pppi_admin_user') || '{}');
   } catch (e) {}
 
-  const defaultCompany = user ? (user.company_name || user.name || 'Pasha GreenTech Solutions') : 'Pasha GreenTech Solutions';
+  const defaultCompany = user ? (user.company_name || '') : '';
 
   document.getElementById('job-input-id').value = job ? job.id : '';
   document.getElementById('job-modal-title').innerHTML = job
@@ -4778,15 +4778,15 @@ function openJobEditorModal(job = null) {
 
   document.getElementById('job-input-title').value = job ? job.title : '';
   document.getElementById('job-input-company').value = job ? job.company_name : defaultCompany;
-  document.getElementById('job-input-dept').value = job ? (job.department || '') : 'Engineering';
+  document.getElementById('job-input-dept').value = job ? (job.department || '') : '';
   document.getElementById('job-input-type').value = job ? (job.job_type || 'Full-time') : 'Full-time';
   document.getElementById('job-input-workplace').value = job ? (job.workplace_type || 'On-site') : 'On-site';
-  document.getElementById('job-input-location').value = job ? job.location : 'Dalasanur / Kolar, Karnataka';
-  document.getElementById('job-input-district').value = job ? (job.district || 'Kolar') : 'Kolar';
-  document.getElementById('job-input-salary').value = job ? job.salary_range : '₹25,000 - ₹35,000 / month';
-  document.getElementById('job-input-vacancies').value = job ? (job.vacancies_count || 1) : 2;
-  document.getElementById('job-input-experience').value = job ? (job.experience_level || '') : 'Freshers / 0-2 Years';
-  document.getElementById('job-input-qualification').value = job ? job.education_qualification : 'ITI Electrical / Diploma / Any Degree';
+  document.getElementById('job-input-location').value = job ? job.location : '';
+  document.getElementById('job-input-district').value = job ? (job.district || '') : '';
+  document.getElementById('job-input-salary').value = job ? job.salary_range : '';
+  document.getElementById('job-input-vacancies').value = job ? (job.vacancies_count || 1) : 1;
+  document.getElementById('job-input-experience').value = job ? (job.experience_level || '') : '';
+  document.getElementById('job-input-qualification').value = job ? job.education_qualification : '';
   document.getElementById('job-input-description').value = job ? job.description : '';
   document.getElementById('job-input-responsibilities').value = job ? (job.responsibilities || '') : '';
   document.getElementById('job-input-requirements').value = job ? (job.requirements || '') : '';
@@ -8233,54 +8233,63 @@ function getCurrentSellerUser() {
   }
 }
 
+function getMarketplaceSellerScopeId(user) {
+  const roleUpper = String(user?.role || '').toUpperCase();
+  const isSellerOnly = roleUpper === 'SELLER' || (roleUpper !== 'ADMIN' && roleUpper !== 'SUPER_ADMIN' && user?.is_seller === true);
+  return isSellerOnly ? user?.id || null : null;
+}
+
 // 1. Render Seller Dashboard
 async function renderSellerDashboard() {
   const user = getCurrentSellerUser();
-  const sellerId = user.id || 888;
-
-  // Set store title
-  const storeTitle = document.getElementById('seller-dash-store-name');
-  if (storeTitle) storeTitle.textContent = user.store_name || 'Kolar Agro & Organic Store';
-  const subtitle = document.getElementById('seller-dash-subtitle');
-  if (subtitle) subtitle.textContent = `Seller ID #${sellerId} • Verified Green Card Member Store`;
-
-  // Set Bank Details Card
-  const elStore = document.getElementById('seller-info-store-name');
-  if (elStore) elStore.textContent = user.store_name || 'Kolar Agro & Organic Store';
-  const elBank = document.getElementById('seller-info-bank-name');
-  if (elBank) elBank.textContent = user.bank_name || 'State Bank of India';
-  const elHolder = document.getElementById('seller-info-account-holder');
-  if (elHolder) elHolder.textContent = user.account_holder_name || user.name || 'Ramesh Patel';
-  const elAcc = document.getElementById('seller-info-account-no');
-  if (elAcc) elAcc.textContent = user.account_number ? `••••••••${user.account_number.slice(-4)}` : '••••••••9876';
-  const elIfsc = document.getElementById('seller-info-ifsc');
-  if (elIfsc) elIfsc.textContent = user.ifsc_code || 'SBIN0004123';
+  const sellerId = getMarketplaceSellerScopeId(user);
 
   try {
     const data = await apiGetSellerDashboard(sellerId);
+    const bank = data?.bank_account || {};
+
+    const storeTitle = document.getElementById('seller-dash-store-name');
+    if (storeTitle) storeTitle.textContent = data?.store_name || user.store_name || (sellerId ? 'My Seller Store' : 'Member Marketplace Overview');
+    const subtitle = document.getElementById('seller-dash-subtitle');
+    if (subtitle) subtitle.textContent = sellerId ? `Seller ID #${sellerId} • Verified Green Card Member Store` : 'Master Admin Marketplace Monitor • Live Database Records';
+
+    const elStore = document.getElementById('seller-info-store-name');
+    if (elStore) elStore.textContent = data?.store_name || user.store_name || '—';
+    const elBank = document.getElementById('seller-info-bank-name');
+    if (elBank) elBank.textContent = bank.bank_name || user.bank_name || 'Not Configured';
+    const elHolder = document.getElementById('seller-info-account-holder');
+    if (elHolder) elHolder.textContent = bank.account_holder || user.account_holder_name || user.name || '—';
+    const elAcc = document.getElementById('seller-info-account-no');
+    if (elAcc) elAcc.textContent = bank.account_number || (user.account_number ? `••••••••${String(user.account_number).slice(-4)}` : '—');
+    const elIfsc = document.getElementById('seller-info-ifsc');
+    if (elIfsc) elIfsc.textContent = bank.ifsc_code || user.ifsc_code || '—';
+
     if (!data) return;
 
     // Update Stats
     const elRev = document.getElementById('seller-dash-revenue');
-    if (elRev) elRev.textContent = `₹${(data.total_revenue || 0).toLocaleString('en-IN')}`;
+    if (elRev) elRev.textContent = `₹${(data.total_revenue ?? data.total_earnings ?? 0).toLocaleString('en-IN')}`;
     const elOrders = document.getElementById('seller-dash-orders-count');
-    if (elOrders) elOrders.textContent = data.orders_count || 0;
+    if (elOrders) elOrders.textContent = data.orders_count ?? data.total_orders ?? 0;
     const elPending = document.getElementById('seller-dash-pending-count');
     if (elPending) elPending.textContent = data.pending_shipments || 0;
     const elPayout = document.getElementById('seller-dash-payout-balance');
-    if (elPayout) elPayout.textContent = `₹${(data.available_payout || 0).toLocaleString('en-IN')}`;
+    if (elPayout) elPayout.textContent = `₹${(data.available_payout ?? data.weekly_payout_balance ?? 0).toLocaleString('en-IN')}`;
 
     // Badges in sidebar
+    const badgeProd = document.getElementById('badge-seller-products-count');
+    if (badgeProd && data.total_products !== undefined) badgeProd.textContent = data.total_products;
     const badgeOrders = document.getElementById('badge-seller-orders-count');
-    if (badgeOrders) badgeOrders.textContent = data.pending_shipments || data.orders_count || 0;
+    if (badgeOrders) badgeOrders.textContent = data.pending_shipments || data.orders_count || data.total_orders || 0;
 
     // Render Recent Orders in Table
     const tbody = document.getElementById('seller-dash-recent-orders-tbody');
-    if (tbody && data.recent_orders) {
-      if (data.recent_orders.length === 0) {
+    if (tbody) {
+      const recentOrders = Array.isArray(data.recent_orders) ? data.recent_orders : [];
+      if (recentOrders.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No orders received yet.</td></tr>`;
       } else {
-        tbody.innerHTML = data.recent_orders.map(order => {
+        tbody.innerHTML = recentOrders.map(order => {
           const addr = order.shipping_address || {};
           const fullAddr = `${addr.recipient_name || order.buyer_name} (${addr.phone || order.buyer_phone})<br/><span style="font-size:11.5px; color:var(--text-muted);">${addr.address_line1 || ''}, ${addr.city || ''} - ${addr.pincode || ''}</span>`;
           const itemsSummary = (order.items || []).map(i => `${i.title} (x${i.quantity})`).join(', ');
@@ -8310,7 +8319,7 @@ async function renderSellerDashboard() {
         tbody.querySelectorAll('.btn-quick-dispatch').forEach(btn => {
           btn.addEventListener('click', (e) => {
             const ordId = e.currentTarget.getAttribute('data-order-id');
-            const ord = (data.recent_orders || []).find(o => String(o.id) === String(ordId));
+            const ord = recentOrders.find(o => String(o.id) === String(ordId));
             if (ord) openOrderStatusModal(ord);
           });
         });
@@ -8324,7 +8333,7 @@ async function renderSellerDashboard() {
 // 2. Render Seller Products & Stock Management
 async function renderSellerProducts() {
   const user = getCurrentSellerUser();
-  const sellerId = user.id || 888;
+  const sellerId = getMarketplaceSellerScopeId(user);
   const tbody = document.getElementById('seller-products-tbody');
   if (!tbody) return;
 
@@ -8343,7 +8352,7 @@ async function renderSellerProducts() {
     if (badgeProd) badgeProd.textContent = products.length;
 
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">No products found matching criteria.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">No marketplace products listed yet.</td></tr>`;
       return;
     }
 
@@ -8353,11 +8362,15 @@ async function renderSellerProducts() {
         ? `<span class="badge" style="background:#ef4444; color:white;"><i class="fa-solid fa-circle-xmark"></i> OUT OF STOCK</span>`
         : `<span class="badge" style="background:#16a34a; color:white;"><i class="fa-solid fa-circle-check"></i> IN STOCK</span>`;
 
+      const thumbHtml = p.image_url
+        ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" style="width:48px; height:48px; border-radius:8px; object-fit:cover; border:1px solid #e2e8f0;" />`
+        : `<div style="width:48px; height:48px; border-radius:8px; background:var(--bg-hover); display:flex; align-items:center; justify-content:center; border:1px solid #e2e8f0; color:var(--text-muted);"><i class="fa-solid fa-box"></i></div>`;
+
       return `
         <tr>
           <td>
             <div style="display:flex; align-items:center; gap:12px;">
-              <img src="${escapeHtml(p.image_url || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80')}" alt="${escapeHtml(p.title)}" style="width:48px; height:48px; border-radius:8px; object-fit:cover; border:1px solid #e2e8f0;" />
+              ${thumbHtml}
               <div>
                 <div style="font-weight:700; font-size:14px; color:var(--text-primary);">${escapeHtml(p.title)}</div>
                 <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(p.store_name || user.store_name || 'Member Store')}</div>
@@ -8435,12 +8448,15 @@ async function renderSellerProducts() {
 // 3. Render Seller Orders & Courier Shipping
 async function renderSellerOrders() {
   const user = getCurrentSellerUser();
-  const sellerId = user.id || 888;
+  const sellerId = getMarketplaceSellerScopeId(user);
   const container = document.getElementById('seller-orders-list-container');
   if (!container) return;
 
   try {
     const orders = await apiGetSellerOrders(sellerId);
+
+    const badgeOrders = document.getElementById('badge-seller-orders-count');
+    if (badgeOrders) badgeOrders.textContent = (orders || []).length;
 
     const filtered = (orders || []).filter(o => {
       if (activeSellerOrderFilter === 'ALL') return true;
@@ -8483,7 +8499,7 @@ async function renderSellerOrders() {
 
       const itemsHtml = (order.items || []).map(i => `
         <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
-          <img src="${escapeHtml(i.image_url || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80')}" style="width:40px; height:40px; border-radius:8px; object-fit:cover;" />
+          ${i.image_url ? `<img src="${escapeHtml(i.image_url)}" style="width:40px; height:40px; border-radius:8px; object-fit:cover;" />` : `<div style="width:40px; height:40px; border-radius:8px; background:var(--bg-hover); display:flex; align-items:center; justify-content:center; color:var(--text-muted);"><i class="fa-solid fa-box"></i></div>`}
           <div style="flex:1;">
             <div style="font-weight:600; font-size:13px;">${escapeHtml(i.title)}</div>
             <div style="font-size:12px; color:var(--text-muted);">Qty: ${i.quantity} × ₹${i.price}</div>
@@ -8563,8 +8579,8 @@ async function renderSellerOrders() {
 
               <!-- Courier tracking info if shipped -->
               <div style="margin-top:12px; padding-top:10px; border-top:1px solid #cbd5e1; font-size:12.5px; display:flex; justify-content:space-between;">
-                <span><strong>Courier:</strong> ${escapeHtml(order.courier_partner || 'Speed Post / DTDC')}</span>
-                <span><strong>AWB / Tracking:</strong> <code style="color:#16a34a; font-weight:700;">${escapeHtml(order.tracking_number || 'TRK-982147')}</code></span>
+                <span><strong>Courier:</strong> ${escapeHtml(order.courier_partner || 'Pending Assignment')}</span>
+                <span><strong>AWB / Tracking:</strong> <code style="color:#16a34a; font-weight:700;">${escapeHtml(order.tracking_number || '—')}</code></span>
               </div>
             </div>
 
@@ -8623,12 +8639,17 @@ async function renderSellerOrders() {
 // 4. Render Seller Earnings & Payouts
 async function renderSellerPayouts() {
   const user = getCurrentSellerUser();
-  const sellerId = user.id || 888;
+  const sellerId = getMarketplaceSellerScopeId(user);
   const tbody = document.getElementById('seller-payouts-tbody');
 
   try {
     const data = await apiGetSellerPayouts(sellerId);
-    if (!data) return;
+    if (!data) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No payout records yet.</td></tr>`;
+      return;
+    }
+
+    const history = Array.isArray(data) ? data : (data.payout_history || data.payouts || []);
 
     const elGross = document.getElementById('payout-gross-sales');
     if (elGross) elGross.textContent = `₹${(data.gross_sales || 0).toLocaleString('en-IN')}`;
@@ -8637,17 +8658,17 @@ async function renderSellerPayouts() {
     const elNet = document.getElementById('payout-net-earnings');
     if (elNet) elNet.textContent = `₹${(data.net_earnings || 0).toLocaleString('en-IN')}`;
 
-    if (tbody && data.payout_history) {
-      if (data.payout_history.length === 0) {
+    if (tbody) {
+      if (history.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No payout records yet.</td></tr>`;
       } else {
-        tbody.innerHTML = data.payout_history.map(p => `
+        tbody.innerHTML = history.map(p => `
           <tr>
-            <td style="font-weight:700; font-family:monospace;">${escapeHtml(p.payout_ref)}</td>
+            <td style="font-weight:700; font-family:monospace;">${escapeHtml(p.payout_ref || `PAY-${p.id}`)}</td>
             <td style="font-weight:700; color:#16a34a; font-size:15px;">₹${(p.amount || 0).toLocaleString('en-IN')}</td>
             <td><span class="badge" style="background:#16a34a; color:white;"><i class="fa-solid fa-check"></i> ${escapeHtml(p.status)}</span></td>
-            <td>${escapeHtml(p.bank_name || 'SBI')} (${escapeHtml(p.account_number || '••••9876')})</td>
-            <td><code style="font-weight:700; color:#0284c7;">${escapeHtml(p.transaction_utr || 'UTR-98214')}</code></td>
+            <td>${escapeHtml(p.bank_name || '—')} ${p.account_number ? `(${escapeHtml(p.account_number)})` : ''}</td>
+            <td><code style="font-weight:700; color:#0284c7;">${escapeHtml(p.transaction_utr || p.transaction_ref || '—')}</code></td>
             <td style="font-size:12.5px; color:var(--text-muted);">${new Date(p.transferred_at).toLocaleString()}</td>
           </tr>
         `).join('');
@@ -8655,6 +8676,7 @@ async function renderSellerPayouts() {
     }
   } catch (err) {
     console.error('Error rendering seller payouts:', err);
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">Unable to load payout records.</td></tr>`;
   }
 }
 
@@ -8673,10 +8695,10 @@ function openOrderStatusModal(order) {
   if (statusSel) statusSel.value = order.order_status;
 
   const courierInput = document.getElementById('update-order-courier');
-  if (courierInput) courierInput.value = order.courier_partner || 'Speed Post / DTDC Express';
+  if (courierInput) courierInput.value = order.courier_partner || '';
 
   const trackInput = document.getElementById('update-order-tracking');
-  if (trackInput) trackInput.value = order.tracking_number || `TRK-${Math.floor(100000 + Math.random() * 900000)}`;
+  if (trackInput) trackInput.value = order.tracking_number || '';
 
   openModal('modal-update-order-status');
 }
@@ -8743,19 +8765,19 @@ function setupMarketplaceEventListeners() {
       const category = document.getElementById('seller-prod-category').value;
       const price = parseFloat(document.getElementById('seller-prod-price').value);
       const stock = parseInt(document.getElementById('seller-prod-stock').value, 10);
-      const image = document.getElementById('seller-prod-image').value.trim() || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80';
+      const image = document.getElementById('seller-prod-image').value.trim();
       const desc = document.getElementById('seller-prod-desc').value.trim();
 
       const payload = {
-        seller_id: user.id || 888,
-        seller_name: user.name || 'Verified Member Seller',
-        store_name: user.store_name || 'Kolar Agro & Organic Store',
-        seller_phone: user.phone || '9876509999',
+        seller_id: user.id || null,
+        seller_name: user.name || null,
+        store_name: user.store_name || null,
+        seller_phone: user.phone || null,
         title,
         category,
         price,
         stock_quantity: stock,
-        image_url: image,
+        image_url: image || null,
         description: desc
       };
 
@@ -8785,6 +8807,7 @@ function setupMarketplaceEventListeners() {
 
       try {
         await apiUpdateOrderStatus(orderId, {
+          status: order_status,
           order_status,
           courier_partner,
           tracking_number,
@@ -8813,7 +8836,15 @@ function setupMarketplaceEventListeners() {
     formAdminPayout.addEventListener('submit', async (e) => {
       e.preventDefault();
       const user = getCurrentSellerUser();
-      const sellerId = user.id || 888;
+      let sellerId = getMarketplaceSellerScopeId(user);
+      if (!sellerId) {
+        const sellerProducts = await apiGetSellerProducts(null);
+        sellerId = sellerProducts[0]?.seller_id || user.id || null;
+      }
+      if (!sellerId) {
+        alert('No seller found to transfer payout to.');
+        return;
+      }
       const amount = parseFloat(document.getElementById('payout-transfer-amount').value);
       const transaction_ref = document.getElementById('payout-transfer-utr').value.trim();
       const notes = document.getElementById('payout-transfer-notes').value.trim();
