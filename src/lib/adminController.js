@@ -87,6 +87,7 @@ import {
   apiUploadMediaFile,
   apiLoginAdmin,
   apiLogoutAdmin,
+  apiVerifyAdminSession,
   getAdminToken,
   getApiBaseUrl,
   setApiBaseUrl,
@@ -242,9 +243,14 @@ async function initApp() {
   });
 
   if (getAdminToken()) {
-    showDashboardView();
-    showScreenLoader('Initializing Admin Portal & Fetching Live Data...');
+    showScreenLoader('Verifying Admin Session & Loading Live Data...');
     try {
+      const sessionCheck = await apiVerifyAdminSession();
+      if (!sessionCheck.valid) {
+        handleAdminSessionExpired(sessionCheck.message);
+        return;
+      }
+      showDashboardView();
       await loadAllData();
     } finally {
       hideScreenLoader();
@@ -263,6 +269,20 @@ export function initAdminPortal() {
 
   initApp();
   setupMarketplaceEventListeners();
+}
+
+function handleAdminSessionExpired(customMessage) {
+  apiLogoutAdmin();
+  if (activeAdminBroadcast || activeZegoHostInstance) {
+    stopAdminLiveBroadcast({ skipConfirm: true, fromZegoLeave: true }).catch(() => {});
+  }
+  applyRoleAccessControl(false);
+  showLoginView();
+  const loginError = document.getElementById('admin-login-error');
+  if (loginError) {
+    loginError.style.display = 'block';
+    loginError.textContent = customMessage || 'Your admin session expired. Please sign in again.';
+  }
 }
 
 function showDashboardView() {
@@ -342,6 +362,13 @@ function setupAdminAuth() {
       apiLogoutAdmin();
       applyRoleAccessControl(false);
       showLoginView();
+    });
+  }
+
+  if (typeof window !== 'undefined' && !window.__pppiAdminExpiredBound) {
+    window.__pppiAdminExpiredBound = true;
+    window.addEventListener('pppi-admin-session-expired', (ev) => {
+      handleAdminSessionExpired(ev?.detail?.message);
     });
   }
 }
@@ -2257,7 +2284,17 @@ async function stopAdminLiveBroadcast({ skipConfirm = false, fromZegoLeave = fal
   const studioPanel = document.getElementById('admin-live-studio-panel');
   const setupCard = document.getElementById('admin-live-setup-card');
   const activeStage = document.getElementById('admin-live-active-stage');
-  if (activeStage) activeStage.style.display = 'none';
+  if (document.fullscreenElement === activeStage && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+  if (activeStage) {
+    activeStage.classList.remove('is-fullscreen-mode');
+    activeStage.style.display = 'none';
+  }
+  const btnFs = document.getElementById('btn-admin-live-fullscreen');
+  if (btnFs) {
+    btnFs.innerHTML = '<i class="fa-solid fa-expand"></i> Full Screen';
+  }
   if (setupCard) setupCard.style.display = 'none';
   if (studioPanel) studioPanel.style.display = 'none';
 
@@ -2424,6 +2461,8 @@ async function startAdminLiveBroadcast() {
       }
     }, 200);
 
+    setTimeout(() => updateAdminLiveCapabilityNotices(true), 700);
+
     activeStage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     appData.liveStreams = await apiGetLiveStreams();
@@ -2459,12 +2498,54 @@ async function startAdminLiveBroadcast() {
   }
 }
 
+function updateAdminLiveCapabilityNotices(checkRenderedRoom = false) {
+  if (typeof window === 'undefined') return;
+  const supportsDisplayCapture = Boolean(
+    typeof navigator !== 'undefined' &&
+    navigator.mediaDevices &&
+    typeof navigator.mediaDevices.getDisplayMedia === 'function'
+  );
+  const isMobileBrowser = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth <= 900;
+
+  const setupBanner = document.getElementById('admin-live-screenshare-capability-banner');
+  if (setupBanner) {
+    if (!supportsDisplayCapture) {
+      setupBanner.style.display = 'flex';
+      setupBanner.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i><span><strong>Mobile Browser Notice:</strong> Camera &amp; Mic live broadcasting work here, but mobile web browsers (Android Chrome / iOS Safari) do not allow OS Screen Sharing. Use Desktop Chrome/Edge or the PPPI Connect Mobile App Host mode to present your screen.</span>';
+    } else if (isMobileBrowser) {
+      setupBanner.style.display = 'flex';
+      setupBanner.innerHTML = '<i class="fa-solid fa-desktop"></i><span><strong>Compact / Mobile Layout Detected:</strong> Zego hides the Screen Present toolbar button on mobile-width layouts. Use Desktop mode or widen the browser window if you need Web Screen Sharing.</span>';
+    } else {
+      setupBanner.style.display = 'none';
+      setupBanner.innerHTML = '';
+    }
+  }
+
+  const stageNotice = document.getElementById('admin-live-stage-mobile-notice');
+  if (stageNotice) {
+    const hasZegoScreenBtn = checkRenderedRoom ? Boolean(document.getElementById('ZegoRoomScreenButton')) : supportsDisplayCapture && !isMobileBrowser;
+    if (!supportsDisplayCapture) {
+      stageNotice.style.display = 'flex';
+      stageNotice.innerHTML = '<i class="fa-solid fa-circle-info"></i><span>Mobile browser live: Camera switch (Flip), Mic &amp; Chat are active. Screen Present requires Desktop browser or PPPI Connect App.</span>';
+    } else if (checkRenderedRoom && !hasZegoScreenBtn) {
+      stageNotice.style.display = 'flex';
+      stageNotice.innerHTML = '<i class="fa-solid fa-circle-info"></i><span>Screen Present button is hidden in Zego mobile layout. Switch to Desktop view / wider window to present your screen.</span>';
+    } else {
+      stageNotice.style.display = 'none';
+      stageNotice.innerHTML = '';
+    }
+  }
+}
+
 function setupAdminLiveStudio() {
   const btnGoLive = document.getElementById('btn-admin-go-live');
   const btnCancelSetup = document.getElementById('btn-cancel-admin-live-setup');
   const btnStartBroadcast = document.getElementById('btn-start-admin-live');
   const btnEndBroadcast = document.getElementById('btn-admin-end-live-studio');
   const btnCopyWatch = document.getElementById('btn-copy-live-watch-link');
+  const btnFullscreen = document.getElementById('btn-admin-live-fullscreen');
+
+  updateAdminLiveCapabilityNotices(Boolean(activeAdminBroadcast));
 
   if (btnGoLive && !btnGoLive.dataset.bound) {
     btnGoLive.dataset.bound = 'true';
@@ -2474,6 +2555,7 @@ function setupAdminLiveStudio() {
       const activeStage = document.getElementById('admin-live-active-stage');
       if (studioPanel) studioPanel.style.display = 'block';
       showAdminLiveError('');
+      updateAdminLiveCapabilityNotices(Boolean(activeAdminBroadcast));
       if (activeAdminBroadcast) {
         if (setupCard) setupCard.style.display = 'none';
         if (activeStage) activeStage.style.display = 'block';
@@ -2524,6 +2606,49 @@ function setupAdminLiveStudio() {
       } catch (e) {
         prompt('Copy Website Live Watch URL:', url);
       }
+    });
+  }
+
+  if (btnFullscreen && !btnFullscreen.dataset.bound) {
+    btnFullscreen.dataset.bound = 'true';
+    const syncAdminFullscreenLabel = () => {
+      const activeStage = document.getElementById('admin-live-active-stage');
+      const isFs = Boolean(
+        (activeStage && document.fullscreenElement === activeStage) ||
+        activeStage?.classList.contains('is-fullscreen-mode')
+      );
+      btnFullscreen.innerHTML = isFs
+        ? '<i class="fa-solid fa-compress"></i> Exit Full Screen'
+        : '<i class="fa-solid fa-expand"></i> Full Screen';
+    };
+
+    btnFullscreen.addEventListener('click', async () => {
+      const activeStage = document.getElementById('admin-live-active-stage');
+      if (!activeStage) return;
+      const entering = !activeStage.classList.contains('is-fullscreen-mode') && document.fullscreenElement !== activeStage;
+      if (entering) {
+        activeStage.classList.add('is-fullscreen-mode');
+        try {
+          if (activeStage.requestFullscreen) await activeStage.requestFullscreen();
+          else if (activeStage.webkitRequestFullscreen) activeStage.webkitRequestFullscreen();
+        } catch (e) {
+          // CSS .is-fullscreen-mode fallback handles iOS & mobile browsers cleanly
+        }
+      } else {
+        activeStage.classList.remove('is-fullscreen-mode');
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+        } catch (e) {}
+      }
+      syncAdminFullscreenLabel();
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const activeStage = document.getElementById('admin-live-active-stage');
+      if (!document.fullscreenElement && activeStage) {
+        activeStage.classList.remove('is-fullscreen-mode');
+      }
+      syncAdminFullscreenLabel();
     });
   }
 

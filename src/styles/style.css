@@ -1121,6 +1121,56 @@ body {
   position: relative;
 }
 
+.live-studio-capability-note {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  color: #fcd34d;
+  font-size: 12.5px;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.live-studio-capability-note i {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.live-studio-stage-notice {
+  padding: 8px 16px;
+  background: rgba(245, 158, 11, 0.14);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fde68a;
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-studio-stage-wrap.is-fullscreen-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 99999 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #020617 !important;
+}
+
+.live-studio-stage-wrap.is-fullscreen-mode .zego-admin-studio-container {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;
@@ -1334,6 +1384,19 @@ body {
 
   .data-table th, .data-table td {
     padding: 10px 12px;
+  }
+
+  .live-studio-card {
+    padding: 14px;
+  }
+
+  .live-studio-topbar {
+    padding: 10px 12px;
+  }
+
+  .zego-admin-studio-container {
+    height: clamp(380px, 64dvh, 520px);
+    min-height: 360px;
   }
 }
 

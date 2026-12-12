@@ -444,6 +444,8 @@ export default function AdminViews() {
                 </span>
               </div>
 
+              <div id="admin-live-screenshare-capability-banner" className="live-studio-capability-note" style={{ display: "none" }}></div>
+
               <div id="admin-live-setup-error" style={{ display: "none", marginTop: "12px", padding: "10px 14px", borderRadius: "8px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.35)", color: "#fca5a5", fontSize: "13px" }}></div>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
@@ -469,6 +471,9 @@ export default function AdminViews() {
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+                  <button type="button" className="btn btn-sm btn-outline" id="btn-admin-live-fullscreen" style={{ color: "#e2e8f0", borderColor: "rgba(255,255,255,0.2)" }}>
+                    <i className="fa-solid fa-expand"></i> Full Screen
+                  </button>
                   <button type="button" className="btn btn-sm btn-outline" id="btn-copy-live-watch-link" style={{ color: "#e2e8f0", borderColor: "rgba(255,255,255,0.2)" }}>
                     <i className="fa-solid fa-link"></i> Copy Watch Link
                   </button>
@@ -477,6 +482,7 @@ export default function AdminViews() {
                   </button>
                 </div>
               </div>
+              <div id="admin-live-stage-mobile-notice" className="live-studio-stage-notice" style={{ display: "none" }}></div>
               <div id="zego-admin-studio-container" className="zego-admin-studio-container"></div>
             </div>
           </div>

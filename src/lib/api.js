@@ -48,12 +48,32 @@ export function setApiBaseUrl(url) {
 /* ==========================================================================
    Admin Authentication Layer
    ========================================================================== */
-export function getAdminToken() {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('pppi_admin_token') || sessionStorage.getItem('pppi_admin_token') || null;
+export function isTokenExpired(token) {
+  if (!token || typeof token !== 'string') return true;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded));
+    if (!payload || typeof payload.exp !== 'number') return false;
+    return Date.now() >= payload.exp * 1000;
+  } catch (e) {
+    return true;
+  }
 }
 
-export async function apiLoginAdmin(phone, password) {
+export function getAdminToken() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('pppi_admin_token') || sessionStorage.getItem('pppi_admin_token') || null;
+  if (token && isTokenExpired(token)) {
+    apiLogoutAdmin();
+    return null;
+  }
+  return token;
+}
+
+export async function apiLoginAdmin(phone, password, rememberMe = false) {
   let targetUrl = API_BASE_URL;
 
   const tryFetch = async (baseUrl) => {
@@ -65,7 +85,8 @@ export async function apiLoginAdmin(phone, password) {
       body: JSON.stringify({
         phone: String(phone).trim(),
         password: String(password).trim(),
-        client_type: 'admin'
+        client_type: 'admin',
+        remember_me: Boolean(rememberMe)
       })
     });
   };
@@ -140,6 +161,14 @@ async function request(endpoint, options = {}) {
         return await res.json();
       }
       const errorJson = await res.json().catch(() => null);
+      if (res.status === 401 && !String(endpoint).startsWith('/auth/login')) {
+        apiLogoutAdmin();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('pppi-admin-session-expired', {
+            detail: { message: errorJson?.message || 'Invalid token or session expired. Please sign in again.' }
+          }));
+        }
+      }
       if (errorJson) return errorJson;
       return { status: res.status, success: false, message: `Server returned status ${res.status}` };
     } catch (err) {
@@ -159,6 +188,27 @@ function assertApiSuccess(res, fallbackMsg) {
     throw new Error(res.message || fallbackMsg || 'Request failed on server.');
   }
   return res;
+}
+
+export async function apiVerifyAdminSession() {
+  const token = getAdminToken();
+  if (!token) {
+    return { valid: false, expired: true, message: 'Your admin session has expired. Please sign in again.' };
+  }
+  const res = await request('/users/profile');
+  if (res && res.status === 401) {
+    return { valid: false, expired: true, message: res.message || 'Invalid token or session expired' };
+  }
+  if (res && res.status === 200 && res.data) {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('pppi_admin_user', JSON.stringify(res.data));
+        sessionStorage.setItem('pppi_admin_user', JSON.stringify(res.data));
+      } catch (e) {}
+    }
+    return { valid: true, user: res.data };
+  }
+  return { valid: true };
 }
 
 /* 1. USERS API */
