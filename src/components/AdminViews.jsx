@@ -446,9 +446,14 @@ export default function AdminViews() {
 
               <div id="admin-live-screenshare-capability-banner" className="live-studio-capability-note" style={{ display: "none" }}></div>
 
+              <div id="admin-live-app-handoff-status" className="live-studio-handoff-status" style={{ display: "none" }}></div>
+
               <div id="admin-live-setup-error" style={{ display: "none", marginTop: "12px", padding: "10px 14px", borderRadius: "8px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.35)", color: "#fca5a5", fontSize: "13px" }}></div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
+              <div className="live-studio-actions-row">
+                <button type="button" className="btn admin-app-screenshare-btn" id="btn-start-admin-app-screenshare" style={{ display: "none" }}>
+                  <i className="fa-solid fa-mobile-screen-button"></i> Go Live &amp; Screen Present (PPPI App)
+                </button>
                 <button type="button" className="btn admin-go-live-btn" id="btn-start-admin-live">
                   <i className="fa-solid fa-tower-broadcast"></i> Start Live Broadcast Now
                 </button>

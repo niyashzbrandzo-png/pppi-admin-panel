@@ -454,6 +454,15 @@ export async function apiStartLiveStream({ title, description }) {
   return data.data;
 }
 
+export async function apiCreateAdminLiveHandoff({ title, description }) {
+  const data = await request('/live-streams/admin-handoff', {
+    method: 'POST',
+    body: JSON.stringify({ title, description }),
+  });
+  assertApiSuccess(data, 'Unable to create Admin Mobile Screen Present session.');
+  return data.data;
+}
+
 export async function apiGetZegoToken({ live_id, user_id, role = 'host' }) {
   const qs = new URLSearchParams({
     live_id: String(live_id || ''),

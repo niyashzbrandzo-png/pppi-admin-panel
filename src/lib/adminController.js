@@ -30,6 +30,7 @@ import {
   apiGetLiveStreams,
   apiGetActiveLiveStreams,
   apiStartLiveStream,
+  apiCreateAdminLiveHandoff,
   apiGetZegoToken,
   apiEndLiveStream,
   apiGetEnquiries,
@@ -2508,13 +2509,17 @@ function updateAdminLiveCapabilityNotices(checkRenderedRoom = false) {
   const isMobileBrowser = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth <= 900;
 
   const setupBanner = document.getElementById('admin-live-screenshare-capability-banner');
+  const appScreenBtn = document.getElementById('btn-start-admin-app-screenshare');
+  if (appScreenBtn) {
+    appScreenBtn.style.display = (!supportsDisplayCapture || isMobileBrowser) ? 'inline-flex' : 'none';
+  }
   if (setupBanner) {
     if (!supportsDisplayCapture) {
       setupBanner.style.display = 'flex';
-      setupBanner.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i><span><strong>Mobile Browser Notice:</strong> Camera &amp; Mic live broadcasting work here, but mobile web browsers (Android Chrome / iOS Safari) do not allow OS Screen Sharing. Use Desktop Chrome/Edge or the PPPI Connect Mobile App Host mode to present your screen.</span>';
+      setupBanner.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i><span><strong>Mobile Browser Notice:</strong> Browser Go Live supports Camera &amp; Mic here. For full-phone <strong>Screen Present</strong> (like Zoom/Meet), tap <strong>Go Live &amp; Screen Present (PPPI App)</strong> below to launch PPPI Connect natively.</span>';
     } else if (isMobileBrowser) {
       setupBanner.style.display = 'flex';
-      setupBanner.innerHTML = '<i class="fa-solid fa-desktop"></i><span><strong>Compact / Mobile Layout Detected:</strong> Zego hides the Screen Present toolbar button on mobile-width layouts. Use Desktop mode or widen the browser window if you need Web Screen Sharing.</span>';
+      setupBanner.innerHTML = '<i class="fa-solid fa-desktop"></i><span><strong>Compact / Mobile Layout Detected:</strong> Zego hides Web Screen Share on mobile-width layouts. Use Desktop view or tap <strong>Go Live &amp; Screen Present (PPPI App)</strong> on your phone.</span>';
     } else {
       setupBanner.style.display = 'none';
       setupBanner.innerHTML = '';
@@ -2537,10 +2542,64 @@ function updateAdminLiveCapabilityNotices(checkRenderedRoom = false) {
   }
 }
 
+async function launchAdminAppScreenPresent() {
+  const titleInput = document.getElementById('admin-live-title');
+  const descInput = document.getElementById('admin-live-desc');
+  const appBtn = document.getElementById('btn-start-admin-app-screenshare');
+  const statusBox = document.getElementById('admin-live-app-handoff-status');
+
+  const title = (titleInput?.value || '').trim() || 'PPPI Official Live Address';
+  const description = (descInput?.value || '').trim();
+  showAdminLiveError('');
+  if (statusBox) {
+    statusBox.style.display = 'none';
+    statusBox.innerHTML = '';
+  }
+
+  setBtnLoading(appBtn, true, 'Launching PPPI App...', 'fa-spinner fa-spin');
+  try {
+    const data = await apiCreateAdminLiveHandoff({ title, description });
+    const code = data?.handoff_code || '';
+    const deepLink = data?.deep_link || `pppiconnect://admin-live?code=${encodeURIComponent(code)}`;
+    const isAndroid = /Android/i.test(navigator.userAgent || '');
+    const launchUrl = isAndroid
+      ? `intent://admin-live?code=${encodeURIComponent(code)}#Intent;scheme=pppiconnect;package=com.pppiconnect.app;end`
+      : deepLink;
+
+    if (statusBox) {
+      statusBox.style.display = 'flex';
+      statusBox.innerHTML = `
+        <div class="live-studio-handoff-body">
+          <div>
+            <strong><i class="fa-solid fa-mobile-screen-button"></i> Room Ready: <code>${escapeHtml(data?.live_id || '')}</code></strong>
+            <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">Opening PPPI Connect App into Host Studio. Tap the <strong>Screen Share</strong> button at the bottom bar to present your phone screen live.</div>
+          </div>
+          <a href="${escapeHtml(launchUrl)}" class="btn btn-sm admin-app-screenshare-btn" style="text-decoration:none;white-space:nowrap;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open PPPI App
+          </a>
+        </div>
+      `;
+    }
+
+    window.location.href = launchUrl;
+
+    try {
+      appData.liveStreams = await apiGetLiveStreams();
+      updateBadges();
+      renderLiveStreamsView();
+    } catch (e) {}
+  } catch (err) {
+    showAdminLiveError(err.message || 'Unable to launch PPPI Connect mobile Screen Present.');
+  } finally {
+    setBtnLoading(appBtn, false);
+  }
+}
+
 function setupAdminLiveStudio() {
   const btnGoLive = document.getElementById('btn-admin-go-live');
   const btnCancelSetup = document.getElementById('btn-cancel-admin-live-setup');
   const btnStartBroadcast = document.getElementById('btn-start-admin-live');
+  const btnAppScreenShare = document.getElementById('btn-start-admin-app-screenshare');
   const btnEndBroadcast = document.getElementById('btn-admin-end-live-studio');
   const btnCopyWatch = document.getElementById('btn-copy-live-watch-link');
   const btnFullscreen = document.getElementById('btn-admin-live-fullscreen');
@@ -2583,6 +2642,13 @@ function setupAdminLiveStudio() {
     btnStartBroadcast.dataset.bound = 'true';
     btnStartBroadcast.addEventListener('click', () => {
       startAdminLiveBroadcast();
+    });
+  }
+
+  if (btnAppScreenShare && !btnAppScreenShare.dataset.bound) {
+    btnAppScreenShare.dataset.bound = 'true';
+    btnAppScreenShare.addEventListener('click', () => {
+      launchAdminAppScreenPresent();
     });
   }
 

@@ -1140,6 +1140,48 @@ body {
   flex-shrink: 0;
 }
 
+.live-studio-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.admin-app-screenshare-btn {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-weight: 700;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-app-screenshare-btn:hover {
+  filter: brightness(1.08);
+  color: #ffffff;
+}
+
+.live-studio-handoff-status {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(37, 99, 235, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.42);
+  color: #dbeafe;
+  font-size: 13px;
+}
+
+.live-studio-handoff-body {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .live-studio-stage-notice {
   padding: 8px 16px;
   background: rgba(245, 158, 11, 0.14);
