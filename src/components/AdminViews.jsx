@@ -663,6 +663,8 @@ export default function AdminViews() {
               <div style={{ flex: "1", minWidth: "200px" }}>
                 <select id="enquiry-filter-category" className="form-select">
                   <option value="ALL">All Concern Categories</option>
+                  <option value="Safety">Safety / CSAE Reports</option>
+                  <option value="Feedback">Mobile App Feedback</option>
                   <option value="Website">Website &amp; Digital Portal</option>
                   <option value="Mobile">Mobile Apps (Android &amp; iOS)</option>
                   <option value="Party">Party Affairs &amp; Membership</option>

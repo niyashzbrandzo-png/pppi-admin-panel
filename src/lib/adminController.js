@@ -2987,7 +2987,9 @@ function renderEnquiriesTable() {
 
     // Category styling
     let catBg = '#e0e7ff', catColor = '#3730a3';
-    if (catName.toLowerCase().includes('website')) { catBg = '#eff6ff'; catColor = '#1d4ed8'; }
+    if (catName.toLowerCase().includes('safety') || catName.toLowerCase().includes('csae')) { catBg = '#fee2e2'; catColor = '#b91c1c'; }
+    else if (catName.toLowerCase().includes('feedback')) { catBg = '#ecfdf5'; catColor = '#047857'; }
+    else if (catName.toLowerCase().includes('website')) { catBg = '#eff6ff'; catColor = '#1d4ed8'; }
     else if (catName.toLowerCase().includes('mobile')) { catBg = '#ecfdf5'; catColor = '#047857'; }
     else if (catName.toLowerCase().includes('party')) { catBg = '#fffbeb'; catColor = '#b45309'; }
     else if (catName.toLowerCase().includes('policy')) { catBg = '#f5f3ff'; catColor = '#6d28d9'; }
